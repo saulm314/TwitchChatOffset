@@ -6,21 +6,21 @@ public record TransformAllCliOptions : OptionGroup<TransformAllCliOptions>
 {
     public TransformAllCommonOptions CommonOptions = new();
 
-    [CliOption(nameof(CliOptions.Quiet))]
+    [Option(nameof(Opts.Quiet))]
     public Plicit<bool> Quiet;
 
-    [CliOption(nameof(CliOptions.Suppress))]
+    [Option(nameof(Opts.Suppress))]
     public Plicit<bool> Suppress;
 
-    [CliOption(nameof(CliOptions.MultiResponse))]
+    [Option(nameof(Opts.MultiResponse))]
     public Plicit<CliMultiResponse> Response;
 
-    [CliOption(nameof(CliOptions.CsvPath))]
+    [Option(nameof(Opts.CsvPath))]
     public Plicit<string> CsvPath;
 
-    [CliOption(nameof(CliOptions.CliDelimiter))]
+    [Option(nameof(Opts.CliDelimiter))]
     public Plicit<string> CliDelimiter;
 
-    [CliOption(nameof(CliOptions.CsvFieldDelimiter))]
+    [Option(nameof(Opts.CsvFieldDelimiter))]
     public Plicit<char> CsvFieldDelimiter;
 }

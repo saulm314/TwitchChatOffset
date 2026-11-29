@@ -8,46 +8,36 @@ using CSVFile;
 
 namespace TwitchChatOffset.Csv;
 
-public static class CsvSerialization
+public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGroup<TOptionGroup>, new()
 {
-    public static CSVReader CreateReader(string path, char fieldDelimiter) => CSVReader.FromFile(path, new CSVSettings() { FieldDelimiter = fieldDelimiter });
-
-    // deserialize CSV content into fields in a class TOptionGroup that implements IOptionGroup
+    // deserialize CSV content into fields in a class TOptionGroup that extends from OptionGroup<TOptionGroup>
     // type TOptionGroup may not have any duplicate aliases (across multiple fields or in the same field), or an internal exception will be thrown
     // if no data for a field is found, then it is left with its default value and explicit is set to false, else explicit is set to true
-    public static IEnumerable<TOptionGroup> Deserialize<TOptionGroup>(CSVReader reader, string cliCsvArrayDelimiter)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    public static IEnumerable<TOptionGroup> Deserialize(CsvReader csvReader)
     {
-        ThrowIfDuplicateAliases<TOptionGroup>();
-        List<HeaderGroup> headerGroups = GetHeaderGroups<TOptionGroup>(reader.Headers);
-        foreach (string[] line in reader.Lines())
-            foreach (TOptionGroup data in ReadLine<TOptionGroup>(reader.Headers, headerGroups, line, cliCsvArrayDelimiter))
-                yield return data;
+        OptionGroup<TOptionGroup>.StartParse();
+        try
+        {
+            using CSVReader reader = csvReader.Reader;
+            (CSVReader _, string cliCsvArrayDelimiter) = csvReader;
+            ThrowIfDuplicateAliases();
+            List<HeaderGroup> headerGroups = GetHeaderGroups(reader.Headers);
+            foreach (string[] line in reader.Lines())
+                foreach (TOptionGroup data in ReadLine(reader.Headers, headerGroups, line, cliCsvArrayDelimiter))
+                    yield return data;
+        }
+        finally
+        {
+            OptionGroup<TOptionGroup>.EndParse();
+        }
     }
 
-    // this method calls the generic Deserialize<T> method but uses reflection to find the type
-    // so the generic method is preferred as it is (slightly) faster and type-safe
-    public static IEnumerable Deserialize(CSVReader reader, Type type)
-    {
-        return
-            (IEnumerable)
-            _deserializeDummyMethod
-            .MakeGenericMethod(type)
-            .Invoke(null, [reader])!;
-    }
-
-    private static readonly MethodInfo _deserializeDummyMethod =
-        typeof(CsvSerialization).GetMethod(nameof(Deserialize_), BindingFlags.NonPublic | BindingFlags.Static)!;
-    private static IEnumerable<TOptionGroup> Deserialize_<TOptionGroup>(CSVReader reader, string cliCsvArrayDelimiter)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
-        => Deserialize<TOptionGroup>(reader, cliCsvArrayDelimiter);
-
-    private static void ThrowIfDuplicateAliases<TOptionGroup>() where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    private static void ThrowIfDuplicateAliases()
     {
         HashSet<string> aliases = [];
-        foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
+        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {
-            foreach (string alias in fieldData.Attribute.AliasesContainer.StrippedAliases)
+            foreach (string alias in fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases)
             {
                 if (!aliases.Add(alias))
                     throw new CsvSerializationInternalException.DuplicateAlias<TOptionGroup>(alias);
@@ -55,39 +45,37 @@ public static class CsvSerialization
         }
     }
 
-    private static List<HeaderGroup> GetHeaderGroups<TOptionGroup>(ReadOnlySpan<string> headers) where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    private static List<HeaderGroup> GetHeaderGroups(ReadOnlySpan<string> headers)
     {
-        OptionGroup<TOptionGroup>.InitFieldDatas();
         List<HeaderGroup> headerGroups = [];
         foreach (Range range in headers.Split("/next"))
         {
-            Dictionary<string, FieldData> dataMap = GetDataMap<TOptionGroup>(headers, range, out int? arrayDelimiterIndex);
+            Dictionary<string, FieldPath> dataMap = GetDataMap(headers, range, out int? arrayDelimiterIndex);
             headerGroups.Add(new(range, dataMap, arrayDelimiterIndex));
         }
         return headerGroups;
     }
 
-    private static Dictionary<string, FieldData> GetDataMap<TOptionGroup>(ReadOnlySpan<string> headers, Range range, out int? arrayDelimiterIndex)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    private static Dictionary<string, FieldPath> GetDataMap(ReadOnlySpan<string> headers, Range range, out int? arrayDelimiterIndex)
     {
-        Dictionary<string, FieldData> dataMap = [];
+        Dictionary<string, FieldPath> dataMap = [];
         HashSet<FieldData> addedFields = [];
         arrayDelimiterIndex = null;
     Headers:
         for (int i = range.Start.Value; i < range.End.Value; i++)
         {
             string header = headers[i];
-            foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
+            foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
             {
-                foreach (string alias in fieldData.Attribute.AliasesContainer.StrippedAliases)
+                foreach (string alias in fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases)
                 {
                     if (alias != header)
                         continue;
-                    if (addedFields.Contains(fieldData))
+                    if (addedFields.Contains(fieldPath.FieldData))
                         throw new CsvContentException.DuplicateOption(header);
-                    dataMap.Add(header, fieldData);
-                    addedFields.Add(fieldData);
-                    if (Aliases.CsvArrayDelimiter.FieldData.Value == fieldData)
+                    dataMap.Add(header, fieldPath);
+                    addedFields.Add(fieldPath.FieldData);
+                    if (Opts.CsvArrayDelimiter.FieldData == fieldPath.FieldData)
                         arrayDelimiterIndex = i;
                     continue Headers;
                 }
@@ -96,15 +84,13 @@ public static class CsvSerialization
         return dataMap;
     }
 
-    private static IEnumerable<TOptionGroup> ReadLine<TOptionGroup>(string[] allHeaders, List<HeaderGroup> headerGroups, string[] wholeLine,
-        string cliCsvArrayDelimiter)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    private static IEnumerable<TOptionGroup> ReadLine(string[] allHeaders, List<HeaderGroup> headerGroups, string[] wholeLine, string cliCsvArrayDelimiter)
     {
         TOptionGroup? previousData = null;
         string? previousArrayDelimiter = null;
         foreach (HeaderGroup headerGroup in headerGroups)
         {
-            (Range range, Dictionary<string, FieldData> dataMap, int? arrayDelimiterIndex) = headerGroup;
+            (Range range, Dictionary<string, FieldPath> dataMap, int? arrayDelimiterIndex) = headerGroup;
             TOptionGroup data = previousData?.DeepClone() ?? new();
             ReadOnlySpan<string> headers = allHeaders.AsSpan()[range];
             ReadOnlySpan<string> line;
@@ -127,23 +113,21 @@ public static class CsvSerialization
         }
     }
 
-    private static void ReadField<TOptionGroup>(TOptionGroup data, string field, string header, Dictionary<string, FieldData> dataMap, string arrayDelimiter)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    private static void ReadField(TOptionGroup data, string field, string header, Dictionary<string, FieldPath> dataMap, string arrayDelimiter)
     {
-        if (!dataMap.TryGetValue(header, out FieldData? fieldData))
+        if (!dataMap.TryGetValue(header, out FieldPath? fieldPath))
             return;
         if (field == string.Empty)
             return;
-
-        object? rawValue = Parser.TryParse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, null);
+        FieldData fieldData = fieldPath.FieldData;
+        object defaultValue = fieldData.Attribute.OptionContainer.DefaultValue;
+        object? rawValue = Parser.TryParse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
         if (rawValue == null)
         {
             PrintWarning("Treating as an empty field...", 1, true);
             return;
         }
-
-        ConstructorInfo plicitConstructor = fieldData.PlicitType.GetConstructor([fieldData.Type, typeof(bool)])!;
-        IPlicit plicit = (IPlicit)plicitConstructor.Invoke([rawValue, true]);
-        data.WriteField(fieldData, plicit);
+        IPlicit plicit = fieldData.CreatePlicit(rawValue, true);
+        data.WriteField(fieldPath, plicit);
     }
 }

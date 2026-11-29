@@ -23,7 +23,7 @@ Options:
   --sub-background-opacity, --sub-bg-opacity <sub-background-opacity>                                            [YTT] Background opacity for YTT subtitles (the text only, not the entire text box), ranging from 0 (fully transparent) to 254 (fully opaque) (YTT only) (optional) [default: 0]
   --sub-shadow-color <sub-shadow-color>                                                                          [YTT|ASS] Shadow color for subtitles, (e.g. "black", "#B0B0B0", etc.) (optional) [default: black]
   --sub-background-color, --sub-bg-color <sub-background-color>                                                  [YTT] Background color for YTT subtitles, (e.g. "black", "#B0B0B0", etc.) (YTT only) (optional) [default: black]
-  -i, --input, --input-dir, --input-directory <input-dir>                                                        Input directory (optional) [default: .]
+  -i, --input, --input-dir, --input-directory <input-directory>                                                  Input directory (optional) [default: .]
   --pattern, --search-pattern <search-pattern>                                                                   Filter which files to transform by name; may contain wildcards '*' (zero or more characters) and '?' (exactly one character) (optional) [default: *.json]
   -o, --output, --output-dir, --output-directory <output-directory>                                              Output directory (will create if doesn't exist) (optional) [default: .]
   --suffix <suffix>                                                                                              Suffix override for output file, e.g. ".json", ".ytt", "-transformed.json", etc., or "/auto" for no suffix override (optional) [default: /auto]

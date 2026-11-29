@@ -1,81 +1,88 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
 using System.Reflection;
 
 namespace TwitchChatOffset.Options;
 
 public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup : OptionGroup<TOptionGroup>, new()
 {
-    public static FieldData[] FieldDatas
+    public static FieldPath[] FieldPaths
     {
         get
         {
-            if (_fieldDatas != null)
-                return _fieldDatas;
-            List<FieldData> fieldDatas = [];
+            if (_fieldPaths != null)
+                return _fieldPaths;
+            List<FieldPath> fieldPaths = [];
             FieldInfo[] fields = typeof(TOptionGroup).GetFields(BindingFlags.Instance | BindingFlags.Public);
             foreach (FieldInfo @field in fields)
             {
-                AliasesAttribute? attribute = @field.GetCustomAttribute<AliasesAttribute>();
-                if (attribute == null)
+                OptionAttribute? attribute = @field.GetCustomAttribute<OptionAttribute>();
+                if (attribute != null)
                 {
-                    Type iOptionGroupType = typeof(OptionGroup<>).MakeGenericType(@field.FieldType);
-                    if (!@field.FieldType.IsClass || !@field.FieldType.IsAssignableTo(iOptionGroupType))
-                        continue;
-                    PropertyInfo innerFieldDatasProperty = iOptionGroupType.GetProperty(nameof(FieldDatas), BindingFlags.Static | BindingFlags.Public)!;
-                    FieldData[] innerFieldDatas = (FieldData[])innerFieldDatasProperty.GetMethod!.Invoke(null, [])!;
-                    fieldDatas.AddRange(PrependField(innerFieldDatas, @field));
+                    ImmutableArray<FieldInfo> path = [@field];
+                    FieldData fieldData = new(@field.FieldType, attribute);
+                    fieldPaths.Add(new(path, fieldData));
                     continue;
                 }
-                FieldData fieldData = new([@field], attribute);
-                fieldDatas.Add(fieldData);
+                Type optionGroupType = typeof(OptionGroup<>).MakeGenericType(@field.FieldType);
+                if (!@field.FieldType.IsClass || !@field.FieldType.IsAssignableTo(optionGroupType))
+                    continue;
+                PropertyInfo innerFieldPathsProperty = optionGroupType.GetProperty(nameof(FieldPaths), BindingFlags.Static | BindingFlags.Public)!;
+                FieldPath[] innerFieldPaths = (FieldPath[])innerFieldPathsProperty.GetMethod!.Invoke(null, [])!;
+                fieldPaths.AddRange(innerFieldPaths.Select(fieldPath => fieldPath with { Path = fieldPath.Path.Insert(0, @field) }));
             }
-            return _fieldDatas = [..fieldDatas];
+            return _fieldPaths = [..fieldPaths];
         }
     }
 
-    // this ensures that each FieldData is placed into its corresponding AliasesContainer
-    public static void InitFieldDatas() => _ = FieldDatas;
+    // must be called at the start of parsing
+    public static void StartParse()
+    {
+        foreach (FieldPath fieldPath in FieldPaths)
+            fieldPath.FieldData.LinkToOptionContainer();
+    }
+
+    // must be called at the end of parsing
+    // else in a subsequent parse of a different option group, creating a link will throw an internal exception
+    // this is an intended design to prevent us from writing parsers and forgetting to create the link
+    // in that case, instead of getting sneaky bugs, a null reference exception will be thrown when fetching field data
+    // both methods here should have references equal to the number of parsers (at time of writing 2: CLI and CSV)
+    public static void EndParse()
+    {
+        foreach (FieldPath fieldPath in FieldPaths)
+            fieldPath.FieldData.UnlinkFromOptionContainer();
+    }
 
     public TOptionGroup DeepClone()
     {
         TOptionGroup clone = new();
-        foreach (FieldData fieldData in FieldDatas)
+        foreach (FieldPath fieldPath in FieldPaths)
         {
-            IPlicit value = ReadField(fieldData);
-            clone.WriteField(fieldData, value);
+            IPlicit value = ReadField(fieldPath);
+            clone.WriteField(fieldPath, value);
         }
         return clone;
     }
 
     object ICloneable.Clone() => DeepClone();
 
-    public void WriteField(FieldData fieldData, IPlicit value)
+    public void WriteField(FieldPath fieldPath, IPlicit value)
     {
         object o = this;
-        for (int i = 0; i < fieldData.FieldPath.Length - 1; i++)
-            o = fieldData.FieldPath[i].GetValue(o)!;
-        fieldData.FieldPath[^1].SetValue(o, value);
+        for (int i = 0; i < fieldPath.Path.Length - 1; i++)
+            o = fieldPath.Path[i].GetValue(o)!;
+        fieldPath.Path[^1].SetValue(o, value);
     }
 
-    public IPlicit ReadField(FieldData fieldData)
+    public IPlicit ReadField(FieldPath fieldPath)
     {
         object o = this;
-        foreach (FieldInfo field in fieldData.FieldPath)
+        foreach (FieldInfo field in fieldPath.Path)
             o = field.GetValue(o)!;
         return (IPlicit)o;
     }
 
-    private static FieldData[]? _fieldDatas;
-
-    private static IEnumerable<FieldData> PrependField(FieldData[] fieldDatas, FieldInfo field)
-    {
-        foreach (FieldData fieldData in fieldDatas)
-        {
-            FieldInfo[] fieldPath = new FieldInfo[fieldData.FieldPath.Length + 1];
-            fieldPath[0] = field;
-            fieldData.FieldPath.CopyTo(fieldPath, 1);
-            yield return new(fieldPath, fieldData.Attribute);
-        }
-    }
+    private static FieldPath[]? _fieldPaths;
 }

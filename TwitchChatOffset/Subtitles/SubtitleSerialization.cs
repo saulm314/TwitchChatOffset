@@ -24,22 +24,22 @@ public static class SubtitleSerialization
             options.MaxMessages.Value = 1;
         }
         SubtitleUtils.NormaliseByte(ref options.WindowOpacity);
-        SubtitleUtils.NormaliseByte(ref options.SectionOptions.SubBackgroundOpacity);
+        SubtitleUtils.NormaliseByte(ref options.SectionOptions.BackgroundOpacity);
         if (format == Format.Ytt && options.WindowOpacity == 255)
         {
             PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
                 0, true);
             options.WindowOpacity.Value = 254;
         }
-        if (options.SectionOptions.SubBackgroundOpacity == 255)
+        if (options.SectionOptions.BackgroundOpacity == 255)
         {
             PrintWarning("Warning: ytt-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
                 0, true);
-            options.SectionOptions.SubBackgroundOpacity.Value = 254;
+            options.SectionOptions.BackgroundOpacity.Value = 254;
         }
         if (format != Format.Ytt)
         {
-            options.SectionOptions.SubBackgroundOpacity.Value = 0;
+            options.SectionOptions.BackgroundOpacity.Value = 0;
             options.SectionOptions.Shadow.Value = options.SubOutlineDisable ? Shadow.None : Shadow.Glow;
         }
         SubtitleDocument sub = format.NewDocument();

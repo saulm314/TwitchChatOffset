@@ -1,13 +1,11 @@
 ﻿using static TwitchChatOffset.CommandLine.Arguments;
 using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Csv;
-using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Optimisations;
 using TwitchChatOffset.Options.Groups;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
-using CSVFile;
 
 namespace TwitchChatOffset.CommandLine;
 
@@ -30,10 +28,9 @@ public static class TransformManyCommand
         Suppress = cliOptions.Suppress;
 
         PrintLine("Reading CSV data...", 0, true);
-        using CSVReader reader = CsvSerialization.CreateReader(csvPath, cliOptions.CsvFieldDelimiter);
         List<TransformManyCommonOptions> commonOptionsList = [];
-        var csvOptionsSequence = CsvSerialization.Deserialize<TransformManyCommonOptions>(reader, cliOptions.CommonOptions.CsvArrayDelimiter.Value);
-        foreach (TransformManyCommonOptions commonOptions in csvOptionsSequence)
+        CsvReader reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
+        foreach (TransformManyCommonOptions commonOptions in CsvSerialization<TransformManyCommonOptions>.Deserialize(reader))
             commonOptionsList.Add(BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions));
 
         PrintLine("Sorting CSV data...", 0, true);

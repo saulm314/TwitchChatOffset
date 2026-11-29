@@ -2,23 +2,23 @@
 
 public record TransformManyCommonOptions : OptionGroup<TransformManyCommonOptions>
 {
-    [CliOption(nameof(CliOptions.InputFile))]
+    [Option(nameof(Opts.InputFile))]
     public Plicit<string> InputFile;
 
-    [CliOption(nameof(CliOptions.OutputFile))]
+    [Option(nameof(Opts.OutputFile))]
     public Plicit<string> OutputFile;
 
     public TransformCommonOptions TransformOptions = new();
 
-    [CliOption(nameof(CliOptions.InputDir))]
+    [Option(nameof(Opts.InputDir))]
     public Plicit<string> InputDir;
 
-    [CliOption(nameof(CliOptions.OutputDir))]
+    [Option(nameof(Opts.OutputDir))]
     public Plicit<string> OutputDir;
 
-    [CliOption(nameof(CliOptions.Suffix))]
+    [Option(nameof(Opts.Suffix))]
     public Plicit<string> Suffix;
 
-    [CliOption(nameof(CliOptions.CsvArrayDelimiter))]
+    [Option(nameof(Opts.CsvArrayDelimiter))]
     public Plicit<string> CsvArrayDelimiter;
 }

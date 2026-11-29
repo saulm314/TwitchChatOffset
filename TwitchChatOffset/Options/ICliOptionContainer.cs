@@ -2,8 +2,7 @@
 
 namespace TwitchChatOffset.Options;
 
-public interface ICliOptionContainer
+public interface ICliOptionContainer : IOptionContainer
 {
     Option Option { get; }
-    AliasesContainer AliasesContainer { get; }
 }

@@ -1,6 +1,5 @@
 ﻿using static TwitchChatOffset.CommandLine.Arguments;
 using TwitchChatOffset.ConsoleUtils;
-using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using System.CommandLine;
 using System.IO;

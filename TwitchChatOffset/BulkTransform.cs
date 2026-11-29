@@ -15,13 +15,12 @@ public static class BulkTransform
         where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
         TOptionGroup options = new();
-        FieldData[] fieldDatas = OptionGroup<TOptionGroup>.FieldDatas;
-        foreach (FieldData fieldData in fieldDatas)
+        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {
-            IPlicit csvPlicit = csvOptions.ReadField(fieldData);
-            IPlicit cliPlicit = cliOptions.ReadField(fieldData);
+            IPlicit csvPlicit = csvOptions.ReadField(fieldPath);
+            IPlicit cliPlicit = cliOptions.ReadField(fieldPath);
             IPlicit winner = csvPlicit.Explicit ? csvPlicit : cliPlicit;
-            options.WriteField(fieldData, winner);
+            options.WriteField(fieldPath, winner);
         }
         return options;
     }

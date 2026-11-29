@@ -1,13 +1,11 @@
 ﻿using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Csv;
-using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using TwitchChatOffset.Options.Optimisations;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
 using System.Linq;
-using CSVFile;
 
 namespace TwitchChatOffset.CommandLine;
 
@@ -31,10 +29,9 @@ public static class TransformAllCommand
         if (cliOptions.CsvPath != string.Empty)
         {
             PrintLine("Reading CSV data...", 0, true);
-            using CSVReader reader = CsvSerialization.CreateReader(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter);
             commonOptionsList = [];
-            var csvOptionsSequence = CsvSerialization.Deserialize<TransformAllCommonOptions>(reader, cliOptions.CommonOptions.CsvArrayDelimiter);
-            foreach (TransformAllCommonOptions commonOptions in csvOptionsSequence)
+            CsvReader reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
+            foreach (TransformAllCommonOptions commonOptions in CsvSerialization<TransformAllCommonOptions>.Deserialize(reader))
             {
                 TransformAllCommonOptions winnerCommonOptions = BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions);
                 winnerCommonOptions.InputDir.Value = Path.GetRelativePath(".", winnerCommonOptions.InputDir.Value);

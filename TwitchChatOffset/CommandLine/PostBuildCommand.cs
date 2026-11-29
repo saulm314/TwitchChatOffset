@@ -4,7 +4,6 @@ using TwitchChatOffset.Options.Groups;
 using System.CommandLine;
 using System.IO;
 using System.Linq;
-using CSVFile;
 
 namespace TwitchChatOffset.CommandLine;
 
@@ -52,14 +51,14 @@ public static class PostBuildCommand
     private static void CheckCsvTemplate<TOptionGroup>(string templateName) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
         PrintLine($"Checking CSV template {templateName}.csv...");
-        using CSVReader reader = CsvSerialization.CreateReader($"../templates/{templateName}.csv", ',');
-        TOptionGroup options = CsvSerialization.Deserialize<TOptionGroup>(reader, ";").First();
-        foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
+        CsvReader reader = new($"../templates/{templateName}.csv", ',', ";");
+        TOptionGroup options = CsvSerialization<TOptionGroup>.Deserialize(reader).First();
+        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {
-            IPlicit plicit = options.ReadField(fieldData);
+            IPlicit plicit = options.ReadField(fieldPath);
             if (plicit.Explicit)
                 continue;
-            PrintEnumerableError(fieldData.Attribute.AliasesContainer.StrippedAliases,
+            PrintEnumerableError(fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases,
                 $"{templateName} template error: the option with the following aliases is not specified:");
             throw new InternalException($"{templateName} template error");
         }

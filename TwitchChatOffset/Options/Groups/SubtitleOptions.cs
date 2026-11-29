@@ -1,35 +1,35 @@
-﻿using static TwitchChatOffset.Options.Groups.CliOptions;
+﻿using static TwitchChatOffset.Options.Groups.Opts;
 using YTSubConverter.Shared;
 
 namespace TwitchChatOffset.Options.Groups;
 
 public record SubtitleOptions : OptionGroup<SubtitleOptions>
 {
-    [CliOption(nameof(SubPosition))]
+    [Option(nameof(SubPosition))]
     public Plicit<AnchorPoint> Position;
 
-    [CliOption(nameof(SubMaxMessages))]
+    [Option(nameof(SubMaxMessages))]
     public Plicit<long> MaxMessages;
 
-    [CliOption(nameof(SubMaxCharsPerLine))]
+    [Option(nameof(SubMaxCharsPerLine))]
     public Plicit<long> MaxCharsPerLine;
 
-    [CliOption(nameof(SubWindowOpacity))]
+    [Option(nameof(SubWindowOpacity))]
     public Plicit<long> WindowOpacity;
 
-    [CliOption(nameof(SubTextColor))]
+    [Option(nameof(SubTextColor))]
     public Plicit<string> TextColor;
 
-    [CliOption(nameof(CliOptions.SubFontSize))]
+    [Option(nameof(Opts.SubFontSize))]
     public Plicit<long> SubFontSize;
 
-    [CliOption(nameof(CliOptions.SubBackgroundEnable))]
+    [Option(nameof(Opts.SubBackgroundEnable))]
     public Plicit<bool> SubBackgroundEnable;
 
-    [CliOption(nameof(CliOptions.SubOutlineDisable))]
+    [Option(nameof(Opts.SubOutlineDisable))]
     public Plicit<bool> SubOutlineDisable;
 
-    [CliOption(nameof(CliOptions.SubColorSeed))]
+    [Option(nameof(Opts.SubColorSeed))]
     public Plicit<long> SubColorSeed;
 
     public SubtitleSectionOptions SectionOptions = new();

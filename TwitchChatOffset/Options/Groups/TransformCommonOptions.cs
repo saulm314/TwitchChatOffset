@@ -2,16 +2,16 @@
 
 public record TransformCommonOptions : OptionGroup<TransformCommonOptions>
 {
-    [CliOption(nameof(CliOptions.Start))]
+    [Option(nameof(Opts.Start))]
     public Plicit<long> Start;
 
-    [CliOption(nameof(CliOptions.End))]
+    [Option(nameof(Opts.End))]
     public Plicit<long> End;
 
-    [CliOption(nameof(CliOptions.Delay))]
+    [Option(nameof(Opts.Delay))]
     public Plicit<long> Delay;
 
-    [CliOption(nameof(CliOptions.Format))]
+    [Option(nameof(Opts.Format))]
     public Plicit<Format> Format;
 
     public SubtitleOptions SubtitleOptions = new();

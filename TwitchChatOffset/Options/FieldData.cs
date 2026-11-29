@@ -7,40 +7,47 @@ namespace TwitchChatOffset.Options;
 
 public class FieldData
 {
-    public FieldData(FieldInfo[] fieldPath, AliasesAttribute attribute)
-    {
-        FieldPath = fieldPath;
+    public FieldData(Type plicitType, OptionAttribute attribute)
+    {   
         Attribute = attribute;
-        PlicitType = fieldPath[^1].FieldType;
+        PlicitType = plicitType;
         Type = PlicitType.GenericTypeArguments[0];
         ElementType = Type;
         if (ElementType.IsArray)
             ElementType = ElementType.GetElementType()!;
         ElementConverter = TypeDescriptor.GetConverter(ElementType);
-        attribute.AliasesContainer.FieldData.Value = this;
-        if (attribute is not CliOptionAttribute cliAttribute)
-            return;
-        _parseResultGetValueMethod = ParseResultGetValueMethodDefinition.MakeGenericMethod(cliAttribute.Option.ValueType);
+        PlicitConstructor = plicitType.GetConstructor([Type, typeof(bool)])!;
+        if (attribute.OptionContainer is ICliOptionContainer cliOptionContainer)
+            _parseResultGetValueMethod = ParseResultGetValueMethodDefinition.MakeGenericMethod(cliOptionContainer.Option.ValueType);
     }
 
-    public readonly FieldInfo[] FieldPath;
-    public readonly AliasesAttribute Attribute;
+    public readonly OptionAttribute Attribute;
+    public readonly ConstructorInfo PlicitConstructor;
     public readonly Type PlicitType;
     public readonly Type Type; // possibly array
     public readonly Type ElementType; // not array
     public readonly TypeConverter ElementConverter;
 
+    public void LinkToOptionContainer()
+    {
+        if (Attribute.OptionContainer.FieldData != null && Attribute.OptionContainer.FieldData != this)
+            throw new InternalException($"Internal error: multiple fieldDatas point to option with alias {Attribute.OptionContainer.StrippedAliases[0]}");
+        Attribute.OptionContainer.FieldData = this;
+    }
+
+    public void UnlinkFromOptionContainer() => Attribute.OptionContainer.FieldData = null;
+
     public IPlicit GetValue(ParseResult parseResult, string? cliDelimiter)
     {
-        CliOptionAttribute attribute = (CliOptionAttribute)Attribute;
-        object rawValue = GetCliOptionValue(parseResult, attribute.Option);
+        ICliOptionContainer optionContainer = (ICliOptionContainer)Attribute.OptionContainer;
+        object rawValue = GetCliOptionValue(parseResult, optionContainer.Option);
         if (Type.IsArray)
-            rawValue = Parser.ParseArray((string)rawValue, cliDelimiter!, ElementType, ElementConverter, null);
-        bool @explicit = !parseResult.GetResult(attribute.Option)!.Implicit;
-        ConstructorInfo plicitConstructor = PlicitType.GetConstructor([Type, typeof(bool)])!;
-        IPlicit plicit = (IPlicit)plicitConstructor.Invoke([rawValue, @explicit]);
-        return plicit;
+            rawValue = Parser.ParseArray((string)rawValue, cliDelimiter!, ElementType, ElementConverter, Attribute.OptionContainer.DefaultValue);
+        bool @explicit = !parseResult.GetResult(optionContainer.Option)!.Implicit;
+        return CreatePlicit(rawValue, @explicit);
     }
+
+    public IPlicit CreatePlicit(object rawValue, bool @explicit) => (IPlicit)PlicitConstructor.Invoke([rawValue, @explicit]);
     
     static FieldData()
     {

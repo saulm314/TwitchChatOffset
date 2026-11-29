@@ -6,9 +6,9 @@ public record TransformOptions : OptionGroup<TransformOptions>
 {
     public TransformCommonOptions Options = new();
 
-    [CliOption(nameof(CliOptions.Response))]
+    [Option(nameof(Opts.Response))]
     public Plicit<CliResponse> Response;
 
-    [CliOption(nameof(CliOptions.CliDelimiter))]
+    [Option(nameof(Opts.CliDelimiter))]
     public Plicit<string> CliDelimiter;
 }

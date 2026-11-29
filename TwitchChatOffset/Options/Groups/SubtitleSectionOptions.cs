@@ -1,4 +1,4 @@
-﻿using static TwitchChatOffset.Options.Groups.CliOptions;
+﻿using static TwitchChatOffset.Options.Groups.Opts;
 using static System.Drawing.ColorTranslator;
 using TwitchChatOffset.Subtitles;
 using System.Drawing;
@@ -8,27 +8,27 @@ namespace TwitchChatOffset.Options.Groups;
 
 public record SubtitleSectionOptions : OptionGroup<SubtitleSectionOptions>
 {
-    [CliOption(nameof(CliOptions.SubScale))]
-    public Plicit<double> SubScale;
+    [Option(nameof(SubScale))]
+    public Plicit<double> Scale;
 
-    [CliOption(nameof(SubShadow))]
+    [Option(nameof(SubShadow))]
     public Plicit<Shadow> Shadow;
 
-    [CliOption(nameof(CliOptions.SubBackgroundOpacity))]
-    public Plicit<long> SubBackgroundOpacity;
+    [Option(nameof(SubBackgroundOpacity))]
+    public Plicit<long> BackgroundOpacity;
 
-    [CliOption(nameof(SubShadowColor))]
+    [Option(nameof(SubShadowColor))]
     public Plicit<string> ShadowColor;
 
-    [CliOption(nameof(CliOptions.SubBackgroundColor))]
-    public Plicit<string> SubBackgroundColor;
+    [Option(nameof(SubBackgroundColor))]
+    public Plicit<string> BackgroundColor;
 
     public void Deconstruct(out float scale, out ShadowType? shadow, out byte backgroundOpacity, out Color shadowColor, out Color backgroundColor)
     {
-        scale = (float)(double)SubScale;
+        scale = (float)(double)Scale;
         shadow = Shadow.Value.Convert();
-        backgroundOpacity = (byte)(long)SubBackgroundOpacity;
+        backgroundOpacity = (byte)(long)BackgroundOpacity;
         shadowColor = FromHtml(ShadowColor);
-        backgroundColor = FromHtml(SubBackgroundColor);
+        backgroundColor = FromHtml(BackgroundColor);
     }
 }
