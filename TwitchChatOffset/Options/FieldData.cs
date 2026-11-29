@@ -42,7 +42,7 @@ public class FieldData
         ICliOptionContainer optionContainer = (ICliOptionContainer)Attribute.OptionContainer;
         object rawValue = GetCliOptionValue(parseResult, optionContainer.Option);
         if (Type.IsArray)
-            rawValue = Parser.ParseArray((string)rawValue, cliDelimiter!, ElementType, ElementConverter, Attribute.OptionContainer.DefaultValue);
+            rawValue = Parser.ParseArray((string)rawValue, cliDelimiter!, ElementType, ElementConverter, (string)Attribute.OptionContainer.DefaultValue);
         bool @explicit = !parseResult.GetResult(optionContainer.Option)!.Implicit;
         return CreatePlicit(rawValue, @explicit);
     }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.ComponentModel;
+using System.Reflection;
 
 namespace TwitchChatOffset;
 
@@ -14,9 +15,9 @@ public static class Parser
         throw new ParserException();
     }
 
-    public static object ParseArray(string input, string delimiter, Type elementType, TypeConverter elementConverter, object defaultElement)
+    public static Array ParseArray(string input, string delimiter, Type elementType, TypeConverter elementConverter, string defaultElement)
     {
-        object? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
+        Array? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
         if (array != null)
             return array;
         PrintError($"Cannot parse {input} into array of element-type {elementType.FullName}");
@@ -33,6 +34,16 @@ public static class Parser
         throw new ParserException();
     }
 
+    public static Array ParseAltArray(string input, string delimiter, ConstructorInfo wrapConstructor, Type type, Type wrapType, Type elementType,
+        TypeConverter elementConverter, string defaultElement, long defaultNum)
+    {
+        Array? array = TryParseAltArray_(input, delimiter, wrapConstructor, type, wrapType, elementType, elementConverter, defaultElement, defaultNum);
+        if (array != null)
+            return array;
+        PrintError($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}");
+        throw new ParserException();
+    }
+
     public static object? TryParseElement(string input, Type type, TypeConverter converter)
     {
         object? element = TryParseElement_(input, converter);
@@ -42,9 +53,9 @@ public static class Parser
         return null;
     }
 
-    public static object? TryParseArray(string input, string delimiter, Type elementType, TypeConverter elementConverter, object defaultElement)
+    public static Array? TryParseArray(string input, string delimiter, Type elementType, TypeConverter elementConverter, string defaultElement)
     {
-        object? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
+        Array? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
         if (array != null)
             return array;
         PrintWarning($"Cannot parse {input} into array of element-type {elementType.FullName}", 0, true);
@@ -58,6 +69,16 @@ public static class Parser
             return obj;
         string typeDescription = !type.IsArray ? "element of type" : "array of element-type";
         PrintWarning($"Cannot parse {input} into {typeDescription} {elementType.FullName}", 0, true);
+        return null;
+    }
+
+    public static Array? TryParseAltArray(string input, string delimiter, ConstructorInfo wrapConstructor, Type type, Type wrapType, Type elementType,
+        TypeConverter elementConverter, string defaultElement, long defaultNum)
+    {
+        Array? array = TryParseAltArray_(input, delimiter, wrapConstructor, type, wrapType, elementType, elementConverter, defaultElement, defaultNum);
+        if (array != null)
+            return array;
+        PrintWarning($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}", 0, true);
         return null;
     }
 
@@ -76,7 +97,7 @@ public static class Parser
         }
     }
 
-    private static object? TryParseArray_(string input, string delimiter, Type elementType, TypeConverter elementConverter, object defaultElement)
+    private static Array? TryParseArray_(string input, string delimiter, Type elementType, TypeConverter elementConverter, string defaultElement)
     {
         string[] unparsedArray = input.Split(delimiter);
         Array array = Array.CreateInstance(elementType, unparsedArray.Length);
@@ -84,18 +105,44 @@ public static class Parser
         {
             object? element;
             if (unparsedArray[i] == string.Empty)
-                element = defaultElement;
-            else
-                element = TryParseElement(input, elementType, elementConverter);
+                unparsedArray[i] = defaultElement;
+            element = TryParseElement(unparsedArray[i], elementType, elementConverter);
             if (element == null)
-                return element;
+                return null;
             array.SetValue(element, i);
         }
         return array;
     }
 
+    // must be element or array
     private static object? TryParse_(string input, string delimiter, Type type, Type elementType, TypeConverter elementConverter, object defaultElement)
         => !type.IsArray ?
         TryParseElement_(input, elementConverter) :
-        TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
+        TryParseArray_(input, delimiter, elementType, elementConverter, (string)defaultElement);
+
+    private static readonly TypeConverter _numConverter = TypeDescriptor.GetConverter(typeof(long));
+    private static Array? TryParseAltArray_(string input, string delimiter, ConstructorInfo wrapConstructor, Type type, Type wrapType, Type elementType,
+        TypeConverter elementConverter, string defaultElement, long defaultNum)
+    {
+        string[] unparsedArray = input.Split(delimiter);
+        Array array = Array.CreateInstance(wrapType, (unparsedArray.Length + 1) / 2);
+        for (int i = 0; i < array.Length; i++)
+        {
+            object? value, num;
+            if (unparsedArray[2 * i] == string.Empty)
+                unparsedArray[2 * i] = defaultElement;
+            value = TryParseElement(unparsedArray[2 * i], elementType, elementConverter);
+            if (value == null)
+                return null;
+            if (unparsedArray.Length < 2 * i + 2 || unparsedArray[2 * i + 1] == string.Empty)
+                num = defaultNum;
+            else
+                num = TryParseElement(unparsedArray[2 * i + 1], typeof(long), _numConverter);
+            if (num == null)
+                return null;
+            object numWrap = wrapConstructor.Invoke([value, num]);
+            array.SetValue(numWrap, i);
+        }
+        return array;
+    }
 }
