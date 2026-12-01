@@ -175,7 +175,7 @@ dotnet publish TwitchChatOffset
 Find the built files in `TwitchChatOffset\bin\Release\net11.0\publish`.
 ### Run Tests
 ```
-dotnet test TwitchChatOffset.UnitTests
+dotnet run --project TwitchChatOffset.UnitTests
 ```
 See the results on the CLI output. If some tests come back failed, it is recommended to use Visual Studio or another suitable IDE to debug them.
 ## Option 2: Visual Studio

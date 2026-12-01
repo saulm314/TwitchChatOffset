@@ -21,11 +21,11 @@ public class TransformTests
         TextColor = new("white", true),
         SectionOptions = new()
         {
-            SubScale = new(0.0, true),
+            Scale = new(0.0, true),
             Shadow = new(Shadow.Glow, true),
-            SubBackgroundOpacity = new(0, true),
+            BackgroundOpacity = new(0, true),
             ShadowColor = new("black", true),
-            SubBackgroundColor = new("black", true)
+            BackgroundColor = new("black", true)
         }
     };
 
