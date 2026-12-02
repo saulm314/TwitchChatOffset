@@ -187,7 +187,7 @@ Open `TwitchChatOffset.slnx` from the repository's root directory with Visual St
 - Find the built files in `TwitchChatOffset\bin\Debug\net11.0`
 ### Release Build
 - In the Solution Explorer on the right, right-click on `TwitchChatOffset` and select `Publish...`
-- Select `TwitchChatOffset.Publish.pubxml` and click `Publish`
+- Select `TwitchChatOffset.pubxml` and click `Publish`
 - Find the built files in `TwitchChatOffset\bin\Release\net11.0\publish`
 ### Run Tests
 - In the Solution Explorer on the right, right-click on `TwitchChatOffset` and select `Run Tests`
