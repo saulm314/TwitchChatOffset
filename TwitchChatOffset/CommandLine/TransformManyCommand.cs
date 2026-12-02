@@ -28,10 +28,12 @@ public static class TransformManyCommand
         Suppress = cliOptions.Suppress;
 
         PrintLine("Reading CSV data...");
+        Indent++;
         List<TransformManyCommonOptions> commonOptionsList = [];
         CsvReader reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
         foreach (TransformManyCommonOptions commonOptions in CsvSerialization<TransformManyCommonOptions>.Deserialize(reader))
             commonOptionsList.Add(BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions));
+        Indent--;
 
         PrintLine("Sorting CSV data...");
         commonOptionsList.Sort(TransformManyCommonOptionsComparer.Instance);

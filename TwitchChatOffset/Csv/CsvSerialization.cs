@@ -22,8 +22,9 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             (CSVReader _, string cliCsvArrayDelimiter) = csvReader;
             ThrowIfDuplicateAliases();
             List<HeaderGroup> headerGroups = GetHeaderGroups(reader.Headers);
+            int lineNumber = 2; // rows are 1-indexed and first row is the headers
             foreach (string[] line in reader.Lines())
-                foreach (TOptionGroup data in ReadLine(reader.Headers, headerGroups, line, cliCsvArrayDelimiter))
+                foreach (TOptionGroup data in ReadLine(reader.Headers, headerGroups, line, lineNumber++, cliCsvArrayDelimiter))
                     yield return data;
         }
         finally
@@ -84,7 +85,8 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         return dataMap;
     }
 
-    private static IEnumerable<TOptionGroup> ReadLine(string[] allHeaders, List<HeaderGroup> headerGroups, string[] wholeLine, string cliCsvArrayDelimiter)
+    private static IEnumerable<TOptionGroup> ReadLine(string[] allHeaders, List<HeaderGroup> headerGroups, string[] wholeLine, int lineNumber,
+        string cliCsvArrayDelimiter)
     {
         TOptionGroup? previousData = null;
         string? previousArrayDelimiter = null;
@@ -107,13 +109,13 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             if (arrayDelimiterIndex != null && line[(int)arrayDelimiterIndex] != string.Empty)
                 arrayDelimiter = previousArrayDelimiter = line[(int)arrayDelimiterIndex];
             for (int i = 0; i < fieldCount; i++)
-                ReadField(data, line[i], headers[i], dataMap, arrayDelimiter);
+                ReadField(data, line[i], headers[i], dataMap, lineNumber, arrayDelimiter);
             previousData = data;
             yield return data;
         }
     }
 
-    private static void ReadField(TOptionGroup data, string field, string header, Dictionary<string, FieldPath> dataMap, string arrayDelimiter)
+    private static void ReadField(TOptionGroup data, string field, string header, Dictionary<string, FieldPath> dataMap, int lineNumber, string arrayDelimiter)
     {
         if (!dataMap.TryGetValue(header, out FieldPath? fieldPath))
             return;
@@ -124,6 +126,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         object? rawValue = Parser.TryParse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
         if (rawValue == null)
         {
+            PrintWarning($"at row {lineNumber}, column \"{header}\"", IndentNext);
             PrintWarning("Treating as an empty field...");
             return;
         }

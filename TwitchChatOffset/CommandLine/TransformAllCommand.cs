@@ -29,6 +29,7 @@ public static class TransformAllCommand
         if (cliOptions.CsvPath != string.Empty)
         {
             PrintLine("Reading CSV data...");
+            Indent++;
             commonOptionsList = [];
             CsvReader reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
             foreach (TransformAllCommonOptions commonOptions in CsvSerialization<TransformAllCommonOptions>.Deserialize(reader))
@@ -37,6 +38,7 @@ public static class TransformAllCommand
                 winnerCommonOptions.InputDir.Value = Path.GetRelativePath(".", winnerCommonOptions.InputDir.Value);
                 commonOptionsList.Add(winnerCommonOptions);
             }
+            Indent--;
 
             PrintLine("Sorting CSV data...");
             commonOptionsList.Sort(TransformAllCommonOptionsComparer.Instance);
