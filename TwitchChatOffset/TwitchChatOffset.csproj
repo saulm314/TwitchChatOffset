@@ -36,4 +36,9 @@
     <Message Importance="high" Text="[TCO:MSBuild] post-build done."/>
   </Target>
 
+  <Target Name="TcoPostClean" AfterTargets="Clean">
+    <RemoveDir Directories="bin/Release/net11.0/publish"/>
+    <Message Importance="high" Text="[TCO:MSBuild] publish directory removed."/>
+  </Target>
+
 </Project>
