@@ -1,9 +1,7 @@
 ﻿using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
 using CSVFile;
 
 namespace TwitchChatOffset.Csv;
@@ -13,18 +11,17 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
     // deserialize CSV content into fields in a class TOptionGroup that extends from OptionGroup<TOptionGroup>
     // type TOptionGroup may not have any duplicate aliases (across multiple fields or in the same field), or an internal exception will be thrown
     // if no data for a field is found, then it is left with its default value and explicit is set to false, else explicit is set to true
-    public static IEnumerable<TOptionGroup> Deserialize(CsvReader csvReader)
+    public static IEnumerable<TOptionGroup> Deserialize(CsvReader<TOptionGroup> csvReader)
     {
         OptionGroup<TOptionGroup>.StartParse();
         try
         {
             using CSVReader reader = csvReader.Reader;
-            (CSVReader _, string cliCsvArrayDelimiter) = csvReader;
             ThrowIfDuplicateAliases();
             List<HeaderGroup> headerGroups = GetHeaderGroups(reader.Headers);
             int lineNumber = 2; // rows are 1-indexed and first row is the headers
             foreach (string[] line in reader.Lines())
-                foreach (TOptionGroup data in ReadLine(reader.Headers, headerGroups, line, lineNumber++, cliCsvArrayDelimiter))
+                foreach (TOptionGroup data in ReadLine(reader.Headers, headerGroups, line, lineNumber++, csvReader.Default))
                     yield return data;
         }
         finally
@@ -86,7 +83,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
     }
 
     private static IEnumerable<TOptionGroup> ReadLine(string[] allHeaders, List<HeaderGroup> headerGroups, string[] wholeLine, int lineNumber,
-        string cliCsvArrayDelimiter)
+        TOptionGroup @default)
     {
         TOptionGroup? previousData = null;
         string? previousArrayDelimiter = null;
@@ -103,7 +100,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             else
                 line = wholeLine.AsSpan()[range];
             int fieldCount = int.Min(line.Length, headers.Length);
-            string arrayDelimiter = cliCsvArrayDelimiter;
+            string arrayDelimiter = @default.ReadField<string>(OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldPath!);
             if (previousArrayDelimiter != null)
                 arrayDelimiter = previousArrayDelimiter;
             if (arrayDelimiterIndex != null && line[(int)arrayDelimiterIndex] != string.Empty)

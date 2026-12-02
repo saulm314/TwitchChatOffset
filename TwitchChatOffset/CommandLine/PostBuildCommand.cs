@@ -51,7 +51,7 @@ public static class PostBuildCommand
     private static void CheckCsvTemplate<TOptionGroup>(string templateName) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
         PrintLine($"Checking CSV template {templateName}.csv...");
-        CsvReader reader = new($"../templates/{templateName}.csv", ',', ";");
+        CsvReader<TOptionGroup> reader = new($"../templates/{templateName}.csv", ',', OptionGroup<TOptionGroup>.CreateDefault());
         TOptionGroup options = CsvSerialization<TOptionGroup>.Deserialize(reader).First();
         foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {

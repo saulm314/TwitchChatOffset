@@ -31,7 +31,7 @@ public static class TransformAllCommand
             PrintLine("Reading CSV data...");
             Indent++;
             commonOptionsList = [];
-            CsvReader reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
+            CsvReader<TransformAllCommonOptions> reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions);
             foreach (TransformAllCommonOptions commonOptions in CsvSerialization<TransformAllCommonOptions>.Deserialize(reader))
             {
                 TransformAllCommonOptions winnerCommonOptions = BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions);

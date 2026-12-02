@@ -30,7 +30,7 @@ public static class TransformManyCommand
         PrintLine("Reading CSV data...");
         Indent++;
         List<TransformManyCommonOptions> commonOptionsList = [];
-        CsvReader reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
+        CsvReader<TransformManyCommonOptions> reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions);
         foreach (TransformManyCommonOptions commonOptions in CsvSerialization<TransformManyCommonOptions>.Deserialize(reader))
             commonOptionsList.Add(BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions));
         Indent--;

@@ -23,18 +23,44 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
                 {
                     ImmutableArray<FieldInfo> path = [@field];
                     FieldData fieldData = new(@field.FieldType, attribute);
-                    fieldPaths.Add(new(path, fieldData));
+                    FieldPath fieldPath = new(path, fieldData);
+                    fieldPaths.Add(fieldPath);
+                    SetSpecialFieldPath(fieldPath);
                     continue;
                 }
                 Type optionGroupType = typeof(OptionGroup<>).MakeGenericType(@field.FieldType);
                 if (!@field.FieldType.IsClass || !@field.FieldType.IsAssignableTo(optionGroupType))
                     continue;
-                PropertyInfo innerFieldPathsProperty = optionGroupType.GetProperty(nameof(FieldPaths), BindingFlags.Static | BindingFlags.Public)!;
-                FieldPath[] innerFieldPaths = (FieldPath[])innerFieldPathsProperty.GetMethod!.Invoke(null, [])!;
+                FieldPath[] innerFieldPaths = GetPropertyValue<FieldPath[]>(optionGroupType, nameof(FieldPaths));
                 fieldPaths.AddRange(innerFieldPaths.Select(fieldPath => fieldPath with { Path = fieldPath.Path.Insert(0, @field) }));
+                SetSpecialFieldPaths(optionGroupType);
             }
             return _fieldPaths = [..fieldPaths];
         }
+    }
+
+    public static FieldPath? CliDelimiterFieldPath { get; private set; }
+    public static FieldPath? CsvArrayDelimiterFieldPath { get; private set; }
+
+    private static void SetSpecialFieldPath(FieldPath fieldPath)
+    {
+        switch (fieldPath.FieldData.Attribute.OptionContainer.Slug)
+        {
+        case "cli-delimiter":       CliDelimiterFieldPath = fieldPath; break;
+        case "csv-array-delimiter": CsvArrayDelimiterFieldPath = fieldPath; break;
+        }
+    }
+
+    private static void SetSpecialFieldPaths(Type optionGroupType)
+    {
+        CliDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CliDelimiterFieldPath));
+        CsvArrayDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CsvArrayDelimiterFieldPath));
+    }
+
+    private static T GetPropertyValue<T>(Type optionGroupType, string propertyName)
+    {
+        PropertyInfo property = optionGroupType.GetProperty(propertyName, BindingFlags.Static | BindingFlags.Public)!;
+        return (T)property.GetMethod!.Invoke(null, [])!;
     }
 
     // must be called at the start of parsing
@@ -53,6 +79,19 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     {
         foreach (FieldPath fieldPath in FieldPaths)
             fieldPath.FieldData.UnlinkFromOptionContainer();
+    }
+
+    public static TOptionGroup CreateDefault()
+    {
+        TOptionGroup optionGroup = new();
+        foreach (FieldPath fieldPath in FieldPaths)
+        {
+            FieldData fieldData = fieldPath.FieldData;
+            object defaultValue = fieldData.Attribute.OptionContainer.DefaultValue;
+            IPlicit plicit = fieldData.CreatePlicit(defaultValue, false);
+            optionGroup.WriteField(fieldPath, plicit);
+        }
+        return optionGroup;
     }
 
     public TOptionGroup DeepClone()
@@ -83,6 +122,8 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
             o = field.GetValue(o)!;
         return (IPlicit)o;
     }
+
+    public Plicit<T> ReadField<T>(FieldPath fieldPath) => (Plicit<T>)ReadField(fieldPath);
 
     private static FieldPath[]? _fieldPaths;
 }
