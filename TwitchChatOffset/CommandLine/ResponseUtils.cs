@@ -16,9 +16,9 @@ public static class ResponseUtils
             GetResponseInputOutputWarning(outputPath) :
             (Response)cliResponse;
         if (response == Response.No)
-            PrintWarning($"Skipping {outputPath}...", 1, true);
+            PrintWarning($"Skipping {outputPath}...");
         else
-            PrintWarning($"Overwriting {outputPath}...", 1, true);
+            PrintWarning($"Overwriting {outputPath}...");
         return response;
     }
 
@@ -31,12 +31,12 @@ public static class ResponseUtils
             return Response.Yes;
         if (response == MultiResponse.NoToAll)
         {
-            PrintWarning($"Skipping {outputPath}...", 1, true);
+            PrintWarning($"Skipping {outputPath}...");
             return Response.No;
         }
         if (response == MultiResponse.YesToAll)
         {
-            PrintWarning($"Overwriting {outputPath}...", 1, true);
+            PrintWarning($"Overwriting {outputPath}...");
             return Response.Yes;
         }
         response =
@@ -45,15 +45,15 @@ public static class ResponseUtils
             (MultiResponse)cliResponse;
         if (response == MultiResponse.Cancel)
         {
-            PrintError($"Cancelling on {outputPath}...", 2, true);
+            PrintError($"Cancelling on {outputPath}...");
             return null;
         }
         if (response == MultiResponse.No || response == MultiResponse.NoToAll)
         {
-            PrintWarning($"Skipping {outputPath}...", 1, true);
+            PrintWarning($"Skipping {outputPath}...");
             return Response.No;
         }
-        PrintWarning($"Overwriting {outputPath}...", 1, true);
+        PrintWarning($"Overwriting {outputPath}...");
         return Response.Yes;
     }
 

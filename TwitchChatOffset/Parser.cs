@@ -11,7 +11,7 @@ public static class Parser
         object? element = TryParseElement_(input, converter);
         if (element != null)
             return element;
-        PrintError($"Cannot parse {input} into element of type {type.FullName}");
+        PrintError($"Cannot parse {input} into element of type {type.FullName}", IndentNext, true);
         throw new ParserException();
     }
 
@@ -20,7 +20,7 @@ public static class Parser
         Array? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
         if (array != null)
             return array;
-        PrintError($"Cannot parse {input} into array of element-type {elementType.FullName}");
+        PrintError($"Cannot parse {input} into array of element-type {elementType.FullName}", IndentNext, true);
         throw new ParserException();
     }
 
@@ -30,7 +30,7 @@ public static class Parser
         if (obj != null)
             return obj;
         string typeDescription = !type.IsArray ? "element of type" : "array of element-type";
-        PrintError($"Cannot parse {input} into {typeDescription} {elementType.FullName}");
+        PrintError($"Cannot parse {input} into {typeDescription} {elementType.FullName}", IndentNext, true);
         throw new ParserException();
     }
 
@@ -40,7 +40,7 @@ public static class Parser
         Array? array = TryParseAltArray_(input, delimiter, wrapConstructor, type, wrapType, elementType, elementConverter, defaultElement, defaultNum);
         if (array != null)
             return array;
-        PrintError($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}");
+        PrintError($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}", IndentNext, true);
         throw new ParserException();
     }
 
@@ -49,7 +49,7 @@ public static class Parser
         object? element = TryParseElement_(input, converter);
         if (element != null)
             return element;
-        PrintWarning($"Cannot parse {input} into element of type {type.FullName}", 0, true);
+        PrintWarning($"Cannot parse {input} into element of type {type.FullName}", IndentNext);
         return null;
     }
 
@@ -58,7 +58,7 @@ public static class Parser
         Array? array = TryParseArray_(input, delimiter, elementType, elementConverter, defaultElement);
         if (array != null)
             return array;
-        PrintWarning($"Cannot parse {input} into array of element-type {elementType.FullName}", 0, true);
+        PrintWarning($"Cannot parse {input} into array of element-type {elementType.FullName}", IndentNext);
         return null;
     }
 
@@ -68,7 +68,7 @@ public static class Parser
         if (obj != null)
             return obj;
         string typeDescription = !type.IsArray ? "element of type" : "array of element-type";
-        PrintWarning($"Cannot parse {input} into {typeDescription} {elementType.FullName}", 0, true);
+        PrintWarning($"Cannot parse {input} into {typeDescription} {elementType.FullName}", IndentNext);
         return null;
     }
 
@@ -78,7 +78,7 @@ public static class Parser
         Array? array = TryParseAltArray_(input, delimiter, wrapConstructor, type, wrapType, elementType, elementConverter, defaultElement, defaultNum);
         if (array != null)
             return array;
-        PrintWarning($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}", 0, true);
+        PrintWarning($"Cannot parse {input} into array of num-wrap-type {wrapType.FullName}", IndentNext);
         return null;
     }
 

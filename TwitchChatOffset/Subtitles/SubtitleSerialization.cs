@@ -19,8 +19,7 @@ public static class SubtitleSerialization
     {
         if (options.MaxMessages < 1)
         {
-            PrintWarning("Warning: sub-max-messages is less than 1 which is not supported; treating it as 1 instead",
-                0, true);
+            PrintWarning("Warning: sub-max-messages is less than 1 which is not supported; treating it as 1 instead", IndentNext);
             options.MaxMessages.Value = 1;
         }
         SubtitleUtils.NormaliseByte(ref options.WindowOpacity);
@@ -28,13 +27,13 @@ public static class SubtitleSerialization
         if (format == Format.Ytt && options.WindowOpacity == 255)
         {
             PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
-                0, true);
+                IndentNext);
             options.WindowOpacity.Value = 254;
         }
         if (options.SectionOptions.BackgroundOpacity == 255)
         {
             PrintWarning("Warning: ytt-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
-                0, true);
+                IndentNext);
             options.SectionOptions.BackgroundOpacity.Value = 254;
         }
         if (format != Format.Ytt)

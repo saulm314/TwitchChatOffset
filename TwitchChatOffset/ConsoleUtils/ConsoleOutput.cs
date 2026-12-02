@@ -6,109 +6,181 @@ namespace TwitchChatOffset.ConsoleUtils;
 
 public static class ConsoleOutput
 {
+    // global values (pass force=true to override)
     public static bool Quiet;
     public static bool Suppress;
 
-    public static void PrintLine(object? message, byte indent = 0, bool checkQuiet = false)
+    // global value (pass non-negative indent to override)
+    public static byte Indent;
+
+    public static sbyte IndentNext => (sbyte)(Indent + 1);
+    public static sbyte IndentPrev => (sbyte)(Indent - 1);
+
+    public static void PrintLine(object? message, sbyte indent = -1, bool force = false)
     {
-        if (checkQuiet && Quiet)
+        if (!force && Quiet)
             return;
-        Span<char> indentChars = stackalloc char[indent];
-        indentChars.Fill('\t');
-        string indentStr = new(indentChars);
-        Console.WriteLine(indentStr + message);
+        SetIndent(indent, out byte original);
+        PrintLine_(message);
+        Indent = original;
     }
 
-    public static void Print(object? message, byte indent = 0, bool checkQuiet = false)
+    public static void Print(object? message, sbyte indent = -1, bool force = false)
     {
-        if (checkQuiet && Quiet)
+        if (!force && Quiet)
             return;
-        Span<char> indentChars = stackalloc char[indent];
-        indentChars.Fill('\t');
-        string indentStr = new(indentChars);
-        Console.Write(indentStr + message);
+        SetIndent(indent, out byte original);
+        Print_(message);
+        Indent = original;
     }
 
-    public static void PrintWarning(object? message, byte indent = 0, bool checkSuppress = false)
+    public static void PrintWarning(object? message, sbyte indent = -1, bool force = false)
     {
-        if (checkSuppress && Suppress)
+        if (!force && Suppress)
             return;
+        SetIndent(indent, out byte original);
+        PrintWarning_(message);
+        Indent = original;
+    }
+
+    public static void PrintError(object? message, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Suppress)
+            return;
+        SetIndent(indent, out byte original);
+        PrintError_(message);
+        Indent = original;
+    }
+
+    public static void PrintEnumerable(IEnumerable enumerable, string? heading = null, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Quiet)
+            return;
+        SetIndent(indent, out byte original);
+        PrintEnumerable_(enumerable, heading);
+        Indent = original;
+    }
+
+    public static void PrintEnumerableWarning(IEnumerable enumerable, string? heading = null, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Suppress)
+            return;
+        SetIndent(indent, out byte original);
+        PrintEnumerableWarning_(enumerable, heading);
+        Indent = original;
+    }
+
+    public static void PrintEnumerableError(IEnumerable enumerable, string? heading = null, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Suppress)
+            return;
+        SetIndent(indent, out byte original);
+        PrintEnumerableError_(enumerable, heading);
+        Indent = original;
+    }
+
+    public static void PrintType(Type type, object? obj, string? heading = null, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Quiet)
+            return;
+        SetIndent(indent, out byte original);
+        PrintType_(type, obj, heading);
+        Indent = original;
+    }
+
+    public static void PrintObjectMembers(object obj, string? heading = null, sbyte indent = -1, bool force = false)
+    {
+        if (!force && Quiet)
+            return;
+        SetIndent(indent, out byte original);
+        PrintObjectMembers_(obj, heading);
+        Indent = original;
+    }
+
+    private static void SetIndent(sbyte indent, out byte original)
+    {
+        original = Indent;
+        if (indent >= 0)
+            Indent = (byte)indent;
+    }
+
+    static ConsoleOutput()
+    {
+        Span<char> indentChars = stackalloc char[byte.MaxValue + 1];
+        indentChars.Fill('\t');
+        IndentStr = new(indentChars);
+    }
+
+    private static readonly string IndentStr;
+
+    private static void PrintLine_(object? message) => Console.WriteLine(string.Concat(IndentStr.AsSpan(0, Indent), message?.ToString()));
+    private static void Print_(object? message) => Console.Write(string.Concat(IndentStr.AsSpan(0, Indent), message?.ToString()));
+
+    private static void PrintWarning_(object? message)
+    {
         ConsoleColor originalColor = Console.ForegroundColor;
         Console.ForegroundColor = ConsoleColor.Yellow;
-        PrintLine(message, indent);
+        PrintLine_(message);
         Console.ForegroundColor = originalColor;
     }
 
-    public static void PrintError(object? message, byte indent = 0, bool checkSuppress = false)
+    private static void PrintError_(object? message)
     {
-        if (checkSuppress && Suppress)
-            return;
         ConsoleColor originalColor = Console.ForegroundColor;
         Console.ForegroundColor = ConsoleColor.Red;
-        PrintLine(message, indent);
+        PrintLine_(message);
         Console.ForegroundColor = originalColor;
     }
 
-    public static void PrintEnumerable(IEnumerable enumerable, string? heading = null, byte indent = 0, bool checkQuiet = false)
+    private static void PrintEnumerable_(IEnumerable enumerable, string? heading = null)
     {
-        if (checkQuiet && Quiet)
-            return;
         if (heading != null)
-            PrintLine(heading, indent);
+            PrintLine_(heading);
+        ReadOnlySpan<char> indentStr = IndentStr.AsSpan(0, Indent + 1);
         foreach (object? item in enumerable)
-            PrintLine(item, (byte)(indent + 1));
+            Console.WriteLine(string.Concat(indentStr, item?.ToString()));
     }
 
-    public static void PrintEnumerableWarning(IEnumerable enumerable, string? heading = null, byte indent = 0, bool checkSuppress = false)
+    private static void PrintEnumerableWarning_(IEnumerable enumerable, string? heading = null)
     {
-        if (checkSuppress && Suppress)
-            return;
-        if (heading != null)
-            PrintWarning(heading, indent);
-        foreach (object? item in enumerable)
-            PrintWarning(item, (byte)(indent + 1));
+        ConsoleColor originalColor = Console.ForegroundColor;
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        PrintEnumerable_(enumerable, heading);
+        Console.ForegroundColor = originalColor;
     }
 
-    public static void PrintEnumerableError(IEnumerable enumerable, string? heading = null, byte indent = 0, bool checkSuppress = false)
+    private static void PrintEnumerableError_(IEnumerable enumerable, string? heading = null)
     {
-        if (checkSuppress && Suppress)
-            return;
-        if (heading != null)
-            PrintError(heading, indent);
-        foreach (object? item in enumerable)
-            PrintError(item, (byte)(indent + 1));
+        ConsoleColor originalColor = Console.ForegroundColor;
+        Console.ForegroundColor = ConsoleColor.Red;
+        PrintEnumerable_(enumerable, heading);
+        Console.ForegroundColor = originalColor;
     }
 
-    public static void PrintType(Type type, object? obj, string? heading = null, byte indent = 0, bool checkQuiet = false)
+    private static void PrintType_(Type type, object? obj, string? heading = null)
     {
-        if (checkQuiet && Quiet)
-            return;
         if (heading != null)
-            PrintLine(heading, indent);
+            PrintLine_(heading);
         BindingFlags bindingFlags = BindingFlags.FlattenHierarchy | BindingFlags.Public | BindingFlags.NonPublic;
         bindingFlags = obj != null ? bindingFlags : bindingFlags | BindingFlags.Static;
+        ReadOnlySpan<char> indentStr = IndentStr.AsSpan(0, Indent + 1);
         foreach (FieldInfo field in type.GetFields(bindingFlags))
         {
             if (field.IsStatic)
-                PrintLine($"\tStatic Field:\t{field.Name} = {field.GetValue(null)}", (byte)(indent + 1));
+                PrintLine_($"\tStatic Field:\t{field.Name} = {field.GetValue(null)}");
             else
-                PrintLine($"\tInstance Field:\t{field.Name} = {field.GetValue(obj)}", (byte)(indent + 1));
+                PrintLine_($"\tInstance Field:\t{field.Name} = {field.GetValue(obj)}");
         }
         foreach (PropertyInfo property in type.GetProperties(bindingFlags))
         {
             if (!property.CanRead)
                 continue;
             if (property.GetMethod!.IsStatic)
-                PrintLine($"\tStatic Property: \t{property.Name} = {property.GetValue(null)}", (byte)(indent + 1));
+                PrintLine_($"\tStatic Property: \t{property.Name} = {property.GetValue(null)}");
             else
-                PrintLine($"\tInstance Property:\t{property.Name} = {property.GetValue(obj)}", indent);
+                PrintLine_($"\tInstance Property:\t{property.Name} = {property.GetValue(obj)}");
         }
     }
 
-    public static void PrintObjectMembers(object obj, string? heading = null, byte indent = 0, bool checkQuiet = false)
-    {
-        if (checkQuiet && Quiet)
-            return;
-        PrintType(obj.GetType(), obj, heading, indent);
-    }
+    private static void PrintObjectMembers_(object obj, string? heading = null) => PrintType_(obj.GetType(), obj, heading);
 }

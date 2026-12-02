@@ -27,16 +27,17 @@ public static class TransformManyCommand
         Quiet = cliOptions.Quiet;
         Suppress = cliOptions.Suppress;
 
-        PrintLine("Reading CSV data...", 0, true);
+        PrintLine("Reading CSV data...");
         List<TransformManyCommonOptions> commonOptionsList = [];
         CsvReader reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
         foreach (TransformManyCommonOptions commonOptions in CsvSerialization<TransformManyCommonOptions>.Deserialize(reader))
             commonOptionsList.Add(BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions));
 
-        PrintLine("Sorting CSV data...", 0, true);
+        PrintLine("Sorting CSV data...");
         commonOptionsList.Sort(TransformManyCommonOptionsComparer.Instance);
 
-        PrintLine("Writing files...", 0, true);
+        PrintLine("Writing files...");
+        Indent++;
         TransformManyData data = new();
         foreach (TransformManyCommonOptions commonOptions in commonOptionsList)
         {
@@ -74,7 +75,7 @@ public static class TransformManyCommand
             //   (or the one before that if there was an error, but that data will still be there)
             // if in the previous transformation there was an error,
             //   then data.MaxOptimisation is set up so that the step with the error doesn't get optimised away in the next iteration
-            PrintLine(outputPath, 1, true);
+            PrintLine(outputPath);
             _ = Directory.CreateDirectory(commonOptions.OutputDir);
             data.CommonOptions = commonOptions;
             if (optimisation < Optimisation.SameInputFile)
@@ -92,5 +93,6 @@ public static class TransformManyCommand
             data.MaxOptimisation = Optimisation.Same;
             File.WriteAllText(outputPath, data.Output);
         }
+        Indent--;
     }
 }

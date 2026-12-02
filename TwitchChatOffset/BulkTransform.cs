@@ -75,7 +75,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping input file {inputPath}...", 2, true);
+            PrintWarning($"Warning: skipping input file {inputPath}...");
             data.SkipFile = true;
             return false;
         }
@@ -93,7 +93,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping input file {inputPath}...", 2, true);
+            PrintWarning($"Warning: skipping input file {inputPath}...");
             data.SkipFile = true;
             return false;
         }
@@ -111,7 +111,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping output file {outputPath}...", 2, true);
+            PrintWarning($"Warning: skipping output file {outputPath}...");
             return false;
         }
         data.MaxOptimisation = Optimisation.Same;
@@ -128,7 +128,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping output file {outputPath}...", 2, true);
+            PrintWarning($"Warning: skipping output file {outputPath}...");
             return false;
         }
         data.MaxOptimisation = Optimisation.Same;
@@ -145,7 +145,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping output file {outputPath}...", 2, true);
+            PrintWarning($"Warning: skipping output file {outputPath}...");
             return false;
         }
         data.MaxOptimisation = Optimisation.Same;
@@ -162,7 +162,7 @@ public static class BulkTransform
         catch (Exception e)
         {
             ProcessException(e, inputPath);
-            PrintWarning($"Warning: skipping output file {outputPath}...", 2, true);
+            PrintWarning($"Warning: skipping output file {outputPath}...");
             return false;
         }
         data.MaxOptimisation = Optimisation.Same;
@@ -174,16 +174,16 @@ public static class BulkTransform
         switch (e)
         {
         case JsonException:
-            PrintError($"Could not parse JSON file {inputPath}", 2, true);
-            PrintError(e.Message, 2, true);
+            PrintError($"Could not parse JSON file {inputPath}", IndentNext);
+            PrintError(e.Message, IndentNext);
             break;
         case JsonContentException:
-            PrintError($"JSON file {inputPath} parsed successfully but the contents were unexpected", 2, true);
-            PrintError(e.Message, 2, true);
+            PrintError($"JSON file {inputPath} parsed successfully but the contents were unexpected", IndentNext);
+            PrintError(e.Message, IndentNext);
             break;
         case Exception:
-            PrintError($"JSON file {inputPath} parsed successfully but an error occurred", 2, true);
-            PrintError(e, 2, true);
+            PrintError($"JSON file {inputPath} parsed successfully but an error occurred", IndentNext);
+            PrintError(e, IndentNext);
             break;
         }
     }

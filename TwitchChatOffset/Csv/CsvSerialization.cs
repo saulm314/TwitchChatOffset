@@ -124,7 +124,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         object? rawValue = Parser.TryParse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
         if (rawValue == null)
         {
-            PrintWarning("Treating as an empty field...", 1, true);
+            PrintWarning("Treating as an empty field...");
             return;
         }
         IPlicit plicit = fieldData.CreatePlicit(rawValue, true);

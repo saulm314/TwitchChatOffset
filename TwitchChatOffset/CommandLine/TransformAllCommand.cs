@@ -28,7 +28,7 @@ public static class TransformAllCommand
         List<TransformAllCommonOptions> commonOptionsList;
         if (cliOptions.CsvPath != string.Empty)
         {
-            PrintLine("Reading CSV data...", 0, true);
+            PrintLine("Reading CSV data...");
             commonOptionsList = [];
             CsvReader reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions.CsvArrayDelimiter);
             foreach (TransformAllCommonOptions commonOptions in CsvSerialization<TransformAllCommonOptions>.Deserialize(reader))
@@ -38,7 +38,7 @@ public static class TransformAllCommand
                 commonOptionsList.Add(winnerCommonOptions);
             }
 
-            PrintLine("Sorting CSV data...", 0, true);
+            PrintLine("Sorting CSV data...");
             commonOptionsList.Sort(TransformAllCommonOptionsComparer.Instance);
         }
         else
@@ -56,9 +56,10 @@ public static class TransformAllCommand
             foreach (string inputPath_ in inputPaths_)
                 inputDirAndPaths.Add(new(commonOptions.InputDir, inputPath_));
         }
-        PrintEnumerable(inputDirAndPaths.Select(inputDirAndPath => inputDirAndPath.InputPath), "Input files found", 0, true);
+        PrintEnumerable(inputDirAndPaths.Select(inputDirAndPath => inputDirAndPath.InputPath), "Input files found");
 
-        PrintLine("Writing files...", 0, true);
+        PrintLine("Writing files...");
+        Indent++;
         TransformAllData data = new();
         foreach (InputDirAndPath inputDirAndPath in inputDirAndPaths)
         {
@@ -96,7 +97,7 @@ public static class TransformAllCommand
                 //   (or the one before that if there was an error, but that data will still be there)
                 // if in the previous transformation there was an error,
                 //   then data.MaxOptimisation is set up so that the step with the error doesn't get optimised away in the next iteration
-                PrintLine(outputPath, 1, true);
+                PrintLine(outputPath);
                 _ = Directory.CreateDirectory(commonOptions.OutputDir);
                 data.CommonOptions = commonOptions;
                 data.InputPath = inputPath;
@@ -116,5 +117,6 @@ public static class TransformAllCommand
                 File.WriteAllText(outputPath, data.Output);
             }
         }
+        Indent--;
     }
 }
