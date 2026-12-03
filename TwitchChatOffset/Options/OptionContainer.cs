@@ -8,7 +8,6 @@ public class OptionContainer<T>(string[] aliases, T defaultValue) : IOptionConta
     public string[] Aliases { get; } = aliases;
     public string[] StrippedAliases { get; } = [..aliases.Select(alias => alias.TrimStart('-'))];
     public T DefaultValue { get; } = defaultValue;
-    public FieldData? FieldData { get; set; }
 
     object IOptionContainer.DefaultValue => DefaultValue;
 }

@@ -57,11 +57,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         CsvArrayDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CsvArrayDelimiterFieldPath));
     }
 
-    private static T GetPropertyValue<T>(Type optionGroupType, string propertyName)
-    {
-        PropertyInfo property = optionGroupType.GetProperty(propertyName, BindingFlags.Static | BindingFlags.Public)!;
-        return (T)property.GetMethod!.Invoke(null, [])!;
-    }
+    private static T GetPropertyValue<T>(Type optionGroupType, string propertyName) => (T)optionGroupType.GetProperty(propertyName)!.GetMethod!.Invoke(null, [])!;
 
     public static TOptionGroup CreateDefault()
     {
