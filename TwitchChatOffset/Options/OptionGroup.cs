@@ -35,29 +35,17 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
                 fieldPaths.AddRange(innerFieldPaths.Select(fieldPath => fieldPath with { Path = fieldPath.Path.Insert(0, @field) }));
                 SetSpecialFieldPaths(optionGroupType);
             }
+            HashSet<string> aliases = [];
+            foreach (FieldPath fieldPath in fieldPaths)
+                foreach (string alias in fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases)
+                    if (!aliases.Add(alias))
+                        throw new InternalException($"Internal error: duplicate alias \"{alias}\" found in {typeof(TOptionGroup)}");
             return field = [..fieldPaths];
         }
     }
 
     public static FieldPath? CliDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
     public static FieldPath? CsvArrayDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
-
-    private static void SetSpecialFieldPath(FieldPath fieldPath)
-    {
-        switch (fieldPath.FieldData.Attribute.OptionContainer.Slug)
-        {
-        case "cli-delimiter":       CliDelimiterFieldPath = fieldPath; break;
-        case "csv-array-delimiter": CsvArrayDelimiterFieldPath = fieldPath; break;
-        }
-    }
-
-    private static void SetSpecialFieldPaths(Type optionGroupType)
-    {
-        CliDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CliDelimiterFieldPath));
-        CsvArrayDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CsvArrayDelimiterFieldPath));
-    }
-
-    private static T GetPropertyValue<T>(Type optionGroupType, string propertyName) => (T)optionGroupType.GetProperty(propertyName)!.GetMethod!.Invoke(null, [])!;
 
     public static TOptionGroup CreateDefault()
     {
@@ -97,4 +85,22 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     }
 
     public T ReadField<T>(FieldPath fieldPath) => (T)ReadField(fieldPath);
+
+    private static void SetSpecialFieldPath(FieldPath fieldPath)
+    {
+        switch (fieldPath.FieldData.Attribute.OptionContainer.Slug)
+        {
+        case "cli-delimiter":       CliDelimiterFieldPath = fieldPath; break;
+        case "csv-array-delimiter": CsvArrayDelimiterFieldPath = fieldPath; break;
+        }
+    }
+
+    private static void SetSpecialFieldPaths(Type optionGroupType)
+    {
+        CliDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CliDelimiterFieldPath));
+        CsvArrayDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CsvArrayDelimiterFieldPath));
+    }
+
+    private static T GetPropertyValue<T>(Type optionGroupType, string propertyName)
+        => (T)optionGroupType.GetProperty(propertyName)!.GetMethod!.Invoke(null, [])!;
 }
