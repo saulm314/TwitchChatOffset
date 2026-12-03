@@ -1,5 +1,4 @@
 ﻿using TwitchChatOffset.Json;
-using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using TwitchChatOffset.Options.Optimisations;
 using TwitchChatOffset.Subtitles;
@@ -11,20 +10,6 @@ namespace TwitchChatOffset;
 
 public static class BulkTransform
 {
-    public static TOptionGroup ResolveConflicts<TOptionGroup>(TOptionGroup csvOptions, TOptionGroup cliOptions)
-        where TOptionGroup : OptionGroup<TOptionGroup>, new()
-    {
-        TOptionGroup options = new();
-        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
-        {
-            IPlicit csvPlicit = csvOptions.ReadField(fieldPath);
-            IPlicit cliPlicit = cliOptions.ReadField(fieldPath);
-            IPlicit winner = csvPlicit.Explicit ? csvPlicit : cliPlicit;
-            options.WriteField(fieldPath, winner);
-        }
-        return options;
-    }
-
     public static Optimisation GetOptimisation(TransformManyCommonOptions? common0, TransformManyCommonOptions common1)
     {
         if (common0 == null)
@@ -39,7 +24,7 @@ public static class BulkTransform
             return Optimisation.SameInputFile;
         if (common0.TransformOptions.Format != common1.TransformOptions.Format)
             return Optimisation.SameOffset;
-        if (common0.TransformOptions.Format.Value.IsSubtitle() && common0.TransformOptions.SubtitleOptions != common1.TransformOptions.SubtitleOptions)
+        if (common0.TransformOptions.Format.IsSubtitle() && common0.TransformOptions.SubtitleOptions != common1.TransformOptions.SubtitleOptions)
             return Optimisation.SameOffset;
         if (common0 != common1)
             return Optimisation.SameFormatSameSerializationOptions;
@@ -58,7 +43,7 @@ public static class BulkTransform
             return Optimisation.SameInputFile;
         if (common0.TransformOptions.Format != common1.TransformOptions.Format)
             return Optimisation.SameOffset;
-        if (common0.TransformOptions.Format.Value.IsSubtitle() && common0.TransformOptions.SubtitleOptions != common1.TransformOptions.SubtitleOptions)
+        if (common0.TransformOptions.Format.IsSubtitle() && common0.TransformOptions.SubtitleOptions != common1.TransformOptions.SubtitleOptions)
             return Optimisation.SameOffset;
         if (common0 != common1)
             return Optimisation.SameFormatSameSerializationOptions;

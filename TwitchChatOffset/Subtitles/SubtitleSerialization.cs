@@ -20,7 +20,7 @@ public static class SubtitleSerialization
         if (options.MaxMessages < 1)
         {
             PrintWarning("Warning: sub-max-messages is less than 1 which is not supported; treating it as 1 instead", IndentNext);
-            options.MaxMessages.Value = 1;
+            options.MaxMessages = 1;
         }
         SubtitleUtils.NormaliseByte(ref options.WindowOpacity);
         SubtitleUtils.NormaliseByte(ref options.SectionOptions.BackgroundOpacity);
@@ -28,18 +28,18 @@ public static class SubtitleSerialization
         {
             PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
                 IndentNext);
-            options.WindowOpacity.Value = 254;
+            options.WindowOpacity = 254;
         }
         if (options.SectionOptions.BackgroundOpacity == 255)
         {
             PrintWarning("Warning: ytt-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
                 IndentNext);
-            options.SectionOptions.BackgroundOpacity.Value = 254;
+            options.SectionOptions.BackgroundOpacity = 254;
         }
         if (format != Format.Ytt)
         {
-            options.SectionOptions.BackgroundOpacity.Value = 0;
-            options.SectionOptions.Shadow.Value = options.SubOutlineDisable ? Shadow.None : Shadow.Glow;
+            options.SectionOptions.BackgroundOpacity = 0;
+            options.SectionOptions.Shadow = options.SubOutlineDisable ? Shadow.None : Shadow.Glow;
         }
         SubtitleDocument sub = format.NewDocument();
         JArray comments = json.D("comments").As<JArray>();

@@ -6,31 +6,31 @@ namespace TwitchChatOffset.Options.Groups;
 public record SubtitleOptions : OptionGroup<SubtitleOptions>
 {
     [Option(nameof(SubPosition))]
-    public Plicit<AnchorPoint> Position;
+    public AnchorPoint Position;
 
     [Option(nameof(SubMaxMessages))]
-    public Plicit<long> MaxMessages;
+    public long MaxMessages;
 
     [Option(nameof(SubMaxCharsPerLine))]
-    public Plicit<long> MaxCharsPerLine;
+    public long MaxCharsPerLine;
 
     [Option(nameof(SubWindowOpacity))]
-    public Plicit<long> WindowOpacity;
+    public long WindowOpacity;
 
     [Option(nameof(SubTextColor))]
-    public Plicit<string> TextColor;
+    public string TextColor = null!;
 
     [Option(nameof(Opts.SubFontSize))]
-    public Plicit<long> SubFontSize;
+    public long SubFontSize;
 
     [Option(nameof(Opts.SubBackgroundEnable))]
-    public Plicit<bool> SubBackgroundEnable;
+    public bool SubBackgroundEnable;
 
     [Option(nameof(Opts.SubOutlineDisable))]
-    public Plicit<bool> SubOutlineDisable;
+    public bool SubOutlineDisable;
 
     [Option(nameof(Opts.SubColorSeed))]
-    public Plicit<long> SubColorSeed;
+    public long SubColorSeed;
 
     public SubtitleSectionOptions SectionOptions = new();
 }

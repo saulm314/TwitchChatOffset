@@ -20,11 +20,11 @@ public static class CliOptionUtils
         OptionGroup<TOptionGroup>.StartParse();
         
         // we need to parse the CLI delimiter first, since parsing the other options may rely on knowing the CLI delimiter
-        string? cliDelimiter = (Plicit<string>?)Opts.CliDelimiter.FieldData!.GetValue(parseResult, null);
+        string cliDelimiter = Opts.CliDelimiter.FieldData!.GetValue<string>(parseResult, null);
         TOptionGroup options = new();
         foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {
-            IPlicit value = fieldPath.FieldData.GetValue(parseResult, cliDelimiter);
+            object value = fieldPath.FieldData.GetValue(parseResult, cliDelimiter);
             options.WriteField(fieldPath, value);
         }
         OptionGroup<TOptionGroup>.EndParse();

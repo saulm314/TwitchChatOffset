@@ -3,22 +3,22 @@
 public record TransformManyCommonOptions : OptionGroup<TransformManyCommonOptions>
 {
     [Option(nameof(Opts.InputFile))]
-    public Plicit<string> InputFile;
+    public string InputFile = null!;
 
     [Option(nameof(Opts.OutputFile))]
-    public Plicit<string> OutputFile;
+    public string OutputFile = null!;
 
     public TransformCommonOptions TransformOptions = new();
 
     [Option(nameof(Opts.InputDir))]
-    public Plicit<string> InputDir;
+    public string InputDir = null!;
 
     [Option(nameof(Opts.OutputDir))]
-    public Plicit<string> OutputDir;
+    public string OutputDir = null!;
 
     [Option(nameof(Opts.Suffix))]
-    public Plicit<string> Suffix;
+    public string Suffix = null!;
 
     [Option(nameof(Opts.CsvArrayDelimiter))]
-    public Plicit<string> CsvArrayDelimiter;
+    public string CsvArrayDelimiter = null!;
 }

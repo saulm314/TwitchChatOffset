@@ -85,12 +85,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     {
         TOptionGroup optionGroup = new();
         foreach (FieldPath fieldPath in FieldPaths)
-        {
-            FieldData fieldData = fieldPath.FieldData;
-            object defaultValue = fieldData.Attribute.OptionContainer.DefaultValue;
-            IPlicit plicit = fieldData.CreatePlicit(defaultValue, false);
-            optionGroup.WriteField(fieldPath, plicit);
-        }
+            optionGroup.WriteField(fieldPath, fieldPath.FieldData.Attribute.OptionContainer.DefaultValue);
         return optionGroup;
     }
 
@@ -99,7 +94,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         TOptionGroup clone = new();
         foreach (FieldPath fieldPath in FieldPaths)
         {
-            IPlicit value = ReadField(fieldPath);
+            object value = ReadField(fieldPath);
             clone.WriteField(fieldPath, value);
         }
         return clone;
@@ -107,7 +102,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
 
     object ICloneable.Clone() => DeepClone();
 
-    public void WriteField(FieldPath fieldPath, IPlicit value)
+    public void WriteField(FieldPath fieldPath, object value)
     {
         object o = this;
         for (int i = 0; i < fieldPath.Path.Length - 1; i++)
@@ -115,15 +110,15 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         fieldPath.Path[^1].SetValue(o, value);
     }
 
-    public IPlicit ReadField(FieldPath fieldPath)
+    public object ReadField(FieldPath fieldPath)
     {
         object o = this;
         foreach (FieldInfo field in fieldPath.Path)
             o = field.GetValue(o)!;
-        return (IPlicit)o;
+        return o;
     }
 
-    public Plicit<T> ReadField<T>(FieldPath fieldPath) => (Plicit<T>)ReadField(fieldPath);
+    public T ReadField<T>(FieldPath fieldPath) => (T)ReadField(fieldPath);
 
     private static FieldPath[]? _fieldPaths;
 }

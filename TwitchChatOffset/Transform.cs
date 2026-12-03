@@ -43,7 +43,7 @@ public static class Transform
         if (delay < 0)
         {
             PrintWarning("Warning: delay value is less than zero which is not supported; treating it as zero instead", IndentNext);
-            delay = options.Delay.Value = 0;
+            delay = options.Delay = 0;
         }
         if (end >= 0 && end < start)
         {
@@ -103,14 +103,14 @@ public static class Transform
 
     public static string Serialize(JToken json, TransformCommonOptions options)
     {
-        return options.Format.Value switch
+        return options.Format switch
         {
             Format.Json => SerializeToJson(json),
             Format.JsonIndented => SerializeToJsonIndented(json),
             Format.Ytt => SerializeToYtt(json, options.SubtitleOptions, options.Format),
             Format.Ass => SerializeToAss(json, options.SubtitleOptions, options.Format),
             Format.Plaintext => SerializeToPlaintext(json),
-            _ => throw new InternalException($"Internal error: unrecognised format type {options.Format.Value}")
+            _ => throw new InternalException($"Internal error: unrecognised format type {options.Format}")
         };
     }
 

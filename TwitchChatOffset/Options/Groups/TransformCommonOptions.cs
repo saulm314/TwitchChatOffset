@@ -3,16 +3,16 @@
 public record TransformCommonOptions : OptionGroup<TransformCommonOptions>
 {
     [Option(nameof(Opts.Start))]
-    public Plicit<long> Start;
+    public long Start;
 
     [Option(nameof(Opts.End))]
-    public Plicit<long> End;
+    public long End;
 
     [Option(nameof(Opts.Delay))]
-    public Plicit<long> Delay;
+    public long Delay;
 
     [Option(nameof(Opts.Format))]
-    public Plicit<Format> Format;
+    public Format Format;
 
     public SubtitleOptions SubtitleOptions = new();
 

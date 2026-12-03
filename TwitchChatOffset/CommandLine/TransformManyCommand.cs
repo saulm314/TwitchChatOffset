@@ -3,7 +3,7 @@ using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Csv;
 using TwitchChatOffset.Options.Optimisations;
 using TwitchChatOffset.Options.Groups;
-using System.Collections.Generic;
+using System;
 using System.CommandLine;
 using System.IO;
 
@@ -29,22 +29,20 @@ public static class TransformManyCommand
 
         PrintLine("Reading CSV data...");
         Indent++;
-        List<TransformManyCommonOptions> commonOptionsList = [];
-        CsvReader<TransformManyCommonOptions> reader = new(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions);
-        foreach (TransformManyCommonOptions commonOptions in CsvSerialization<TransformManyCommonOptions>.Deserialize(reader))
-            commonOptionsList.Add(BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions));
+        TransformManyCommonOptions[] csvOptions =
+            [..CsvSerialization<TransformManyCommonOptions>.Deserialize(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions)];
         Indent--;
 
         PrintLine("Sorting CSV data...");
-        commonOptionsList.Sort(TransformManyCommonOptionsComparer.Instance);
+        Array.Sort(csvOptions, TransformManyCommonOptionsComparer.Instance);
 
         PrintLine("Writing files...");
         Indent++;
         TransformManyData data = new();
-        foreach (TransformManyCommonOptions commonOptions in commonOptionsList)
+        foreach (TransformManyCommonOptions options in csvOptions)
         {
             // detect optimisation based on the previous transform and skip if file can be skipped altogether
-            Optimisation optimisation = BulkTransform.GetOptimisation(data.CommonOptions, commonOptions);
+            Optimisation optimisation = BulkTransform.GetOptimisation(data.CommonOptions, options);
             if (optimisation >= Optimisation.SameInputFile && data.SkipFile)
                 continue;
             data.SkipFile = false;
@@ -53,14 +51,14 @@ public static class TransformManyCommand
                 continue;
 
             // validate the input and output files and skip to the next file if invalid
-            if (!IOUtils.ValidateInputFileNameNotEmpty(commonOptions.InputFile) || !IOUtils.ValidateOutputFileNameNotEmpty(commonOptions.OutputFile))
+            if (!IOUtils.ValidateInputFileNameNotEmpty(options.InputFile) || !IOUtils.ValidateOutputFileNameNotEmpty(options.OutputFile))
                 continue;
             string outputFileName =
-                commonOptions.Suffix == "/auto" ?
-                commonOptions.OutputFile :
-                Path.GetFileNameWithoutExtension(commonOptions.OutputFile) + commonOptions.Suffix;
-            string inputPath = Path.Combine(commonOptions.InputDir, commonOptions.InputFile);
-            string outputPath = Path.Combine(commonOptions.OutputDir, outputFileName);
+                options.Suffix == "/auto" ?
+                options.OutputFile :
+                Path.GetFileNameWithoutExtension(options.OutputFile) + options.Suffix;
+            string inputPath = Path.Combine(options.InputDir, options.InputFile);
+            string outputPath = Path.Combine(options.OutputDir, outputFileName);
             Response? response = ResponseUtils.ValidateInputOutput(ref inputPath, ref outputPath, ref data.Response, cliOptions.Response);
             if (response == null)
                 return;
@@ -78,8 +76,8 @@ public static class TransformManyCommand
             // if in the previous transformation there was an error,
             //   then data.MaxOptimisation is set up so that the step with the error doesn't get optimised away in the next iteration
             PrintLine(outputPath);
-            _ = Directory.CreateDirectory(commonOptions.OutputDir);
-            data.CommonOptions = commonOptions;
+            _ = Directory.CreateDirectory(options.OutputDir);
+            data.CommonOptions = options;
             if (optimisation < Optimisation.SameInputFile)
             {
                 string input = File.ReadAllText(inputPath);
@@ -87,10 +85,10 @@ public static class TransformManyCommand
                     continue;
             }
             if (optimisation < Optimisation.SameOffset)
-                if (!BulkTransform.TryApplyOffset(data, commonOptions.TransformOptions, inputPath, outputPath))
+                if (!BulkTransform.TryApplyOffset(data, options.TransformOptions, inputPath, outputPath))
                     continue;
             if (optimisation < Optimisation.SameFormatSameSerializationOptions)
-                if (!BulkTransform.TrySerialize(data, commonOptions.TransformOptions, inputPath, outputPath))
+                if (!BulkTransform.TrySerialize(data, options.TransformOptions, inputPath, outputPath))
                     continue;
             data.MaxOptimisation = Optimisation.Same;
             File.WriteAllText(outputPath, data.Output);

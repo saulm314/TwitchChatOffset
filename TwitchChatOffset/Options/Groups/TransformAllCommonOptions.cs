@@ -5,17 +5,17 @@ public record TransformAllCommonOptions : OptionGroup<TransformAllCommonOptions>
     public TransformCommonOptions TransformOptions = new();
 
     [Option(nameof(Opts.InputDir))]
-    public Plicit<string> InputDir;
+    public string InputDir = null!;
 
     [Option(nameof(Opts.SearchPattern))]
-    public Plicit<string> SearchPattern;
+    public string SearchPattern = null!;
 
     [Option(nameof(Opts.OutputDir))]
-    public Plicit<string> OutputDir;
+    public string OutputDir = null!;
 
     [Option(nameof(Opts.Suffix))]
-    public Plicit<string> Suffix;
+    public string Suffix = null!;
 
     [Option(nameof(Opts.CsvArrayDelimiter))]
-    public Plicit<string> CsvArrayDelimiter;
+    public string CsvArrayDelimiter = null!;
 }

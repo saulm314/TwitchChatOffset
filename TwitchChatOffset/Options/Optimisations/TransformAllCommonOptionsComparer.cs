@@ -28,7 +28,7 @@ public class TransformAllCommonOptionsComparer : Comparer<TransformAllCommonOpti
         if (compare != 0)
             return compare;
 
-        compare = x.TransformOptions.Format.Value.CompareTo(y.TransformOptions.Format.Value);
+        compare = x.TransformOptions.Format.CompareTo(y.TransformOptions.Format);
         if (compare != 0)
             return compare;
 
@@ -36,8 +36,8 @@ public class TransformAllCommonOptionsComparer : Comparer<TransformAllCommonOpti
         if (compare != 0)
             return compare;
 
-        int xRemaining = x.OutputDir.Value.GetHashCode() ^ x.Suffix.Value.GetHashCode();
-        int yRemaining = y.OutputDir.Value.GetHashCode() ^ y.Suffix.Value.GetHashCode();
+        int xRemaining = x.OutputDir.GetHashCode() ^ x.Suffix.GetHashCode();
+        int yRemaining = y.OutputDir.GetHashCode() ^ y.Suffix.GetHashCode();
         compare = xRemaining.CompareTo(yRemaining);
         return compare;
     }

@@ -7,8 +7,8 @@ public record TransformOptions : OptionGroup<TransformOptions>
     public TransformCommonOptions Options = new();
 
     [Option(nameof(Opts.Response))]
-    public Plicit<CliResponse> Response;
+    public CliResponse Response;
 
     [Option(nameof(Opts.CliDelimiter))]
-    public Plicit<string> CliDelimiter;
+    public string CliDelimiter = null!;
 }

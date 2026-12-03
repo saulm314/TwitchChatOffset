@@ -7,17 +7,17 @@ public record TransformManyCliOptions : OptionGroup<TransformManyCliOptions>
     public TransformManyCommonOptions CommonOptions = new();
 
     [Option(nameof(Opts.Quiet))]
-    public Plicit<bool> Quiet;
+    public bool Quiet;
 
     [Option(nameof(Opts.Suppress))]
-    public Plicit<bool> Suppress;
+    public bool Suppress;
 
     [Option(nameof(Opts.MultiResponse))]
-    public Plicit<CliMultiResponse> Response;
+    public CliMultiResponse Response;
 
     [Option(nameof(Opts.CliDelimiter))]
-    public Plicit<string> CliDelimiter;
+    public string CliDelimiter = null!;
 
     [Option(nameof(Opts.CsvFieldDelimiter))]
-    public Plicit<char> CsvFieldDelimiter;
+    public char CsvFieldDelimiter;
 }

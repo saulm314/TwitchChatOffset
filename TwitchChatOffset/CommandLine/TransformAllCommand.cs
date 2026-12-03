@@ -2,6 +2,7 @@
 using TwitchChatOffset.Csv;
 using TwitchChatOffset.Options.Groups;
 using TwitchChatOffset.Options.Optimisations;
+using System;
 using System.Collections.Generic;
 using System.CommandLine;
 using System.IO;
@@ -25,38 +26,31 @@ public static class TransformAllCommand
         Quiet = cliOptions.Quiet;
         Suppress = cliOptions.Suppress;
 
-        List<TransformAllCommonOptions> commonOptionsList;
+        TransformAllCommonOptions[] csvOptions;
         if (cliOptions.CsvPath != string.Empty)
         {
             PrintLine("Reading CSV data...");
             Indent++;
-            commonOptionsList = [];
-            CsvReader<TransformAllCommonOptions> reader = new(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions);
-            foreach (TransformAllCommonOptions commonOptions in CsvSerialization<TransformAllCommonOptions>.Deserialize(reader))
-            {
-                TransformAllCommonOptions winnerCommonOptions = BulkTransform.ResolveConflicts(commonOptions, cliOptions.CommonOptions);
-                winnerCommonOptions.InputDir.Value = Path.GetRelativePath(".", winnerCommonOptions.InputDir.Value);
-                commonOptionsList.Add(winnerCommonOptions);
-            }
+            csvOptions = [..CsvSerialization<TransformAllCommonOptions>.Deserialize(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions)];
             Indent--;
 
             PrintLine("Sorting CSV data...");
-            commonOptionsList.Sort(TransformAllCommonOptionsComparer.Instance);
+            Array.Sort(csvOptions, TransformAllCommonOptionsComparer.Instance);
         }
         else
-            commonOptionsList = [BulkTransform.ResolveConflicts(new(), cliOptions.CommonOptions)];
+            csvOptions = [cliOptions.CommonOptions];
 
         HashSet<InputDirAndPath> inputDirAndPaths = [];
         HashSet<InputDirAndSearchPattern> inputDirAndSearchPatterns = [];
-        foreach (TransformAllCommonOptions commonOptions in commonOptionsList)
+        foreach (TransformAllCommonOptions options in csvOptions)
         {
-            InputDirAndSearchPattern inputDirAndSearchPattern = new(commonOptions.InputDir, commonOptions.SearchPattern);
+            InputDirAndSearchPattern inputDirAndSearchPattern = new(options.InputDir, options.SearchPattern);
             if (inputDirAndSearchPatterns.Contains(inputDirAndSearchPattern))
                 continue;
             inputDirAndSearchPatterns.Add(inputDirAndSearchPattern);
-            string[] inputPaths_ = Directory.GetFiles(commonOptions.InputDir, commonOptions.SearchPattern);
+            string[] inputPaths_ = Directory.GetFiles(options.InputDir, options.SearchPattern);
             foreach (string inputPath_ in inputPaths_)
-                inputDirAndPaths.Add(new(commonOptions.InputDir, inputPath_));
+                inputDirAndPaths.Add(new(options.InputDir, inputPath_));
         }
         PrintEnumerable(inputDirAndPaths.Select(inputDirAndPath => inputDirAndPath.InputPath), "Input files found");
 
@@ -66,13 +60,13 @@ public static class TransformAllCommand
         foreach (InputDirAndPath inputDirAndPath in inputDirAndPaths)
         {
             string inputPath = inputDirAndPath.InputPath;
-            foreach (TransformAllCommonOptions commonOptions in commonOptionsList)
+            foreach (TransformAllCommonOptions options in csvOptions)
             {
-                if (inputDirAndPath.InputDir != commonOptions.InputDir)
+                if (inputDirAndPath.InputDir != options.InputDir)
                     continue;
 
                 // detect optimisation based on the previous transform and skip if file can be skipped altogether
-                Optimisation optimisation = BulkTransform.GetOptimisation(data.InputPath, data.CommonOptions, inputPath, commonOptions);
+                Optimisation optimisation = BulkTransform.GetOptimisation(data.InputPath, data.CommonOptions, inputPath, options);
                 if (optimisation >= Optimisation.SameInputFile && data.SkipFile)
                     continue;
                 data.SkipFile = false;
@@ -83,8 +77,8 @@ public static class TransformAllCommand
                 // validate the input and output files and skip to the next file if invalid
                 string inputFileName = Path.GetFileName(inputPath);
                 string inputFileNameNoExt = Path.GetFileNameWithoutExtension(inputPath);
-                string outputFileName = commonOptions.Suffix == "/auto" ? inputFileName : inputFileNameNoExt + commonOptions.Suffix;
-                string outputPath = Path.Combine(commonOptions.OutputDir, outputFileName);
+                string outputFileName = options.Suffix == "/auto" ? inputFileName : inputFileNameNoExt + options.Suffix;
+                string outputPath = Path.Combine(options.OutputDir, outputFileName);
                 Response? response = ResponseUtils.ValidateInputOutput(ref inputPath, ref outputPath, ref data.Response, cliOptions.Response);
                 if (response == null)
                     return;
@@ -100,8 +94,8 @@ public static class TransformAllCommand
                 // if in the previous transformation there was an error,
                 //   then data.MaxOptimisation is set up so that the step with the error doesn't get optimised away in the next iteration
                 PrintLine(outputPath);
-                _ = Directory.CreateDirectory(commonOptions.OutputDir);
-                data.CommonOptions = commonOptions;
+                _ = Directory.CreateDirectory(options.OutputDir);
+                data.CommonOptions = options;
                 data.InputPath = inputPath;
                 if (optimisation < Optimisation.SameInputFile)
                 {
@@ -110,10 +104,10 @@ public static class TransformAllCommand
                         continue;
                 }
                 if (optimisation < Optimisation.SameOffset)
-                    if (!BulkTransform.TryApplyOffset(data, commonOptions.TransformOptions, inputPath, outputPath))
+                    if (!BulkTransform.TryApplyOffset(data, options.TransformOptions, inputPath, outputPath))
                         continue;
                 if (optimisation < Optimisation.SameFormatSameSerializationOptions)
-                    if (!BulkTransform.TrySerialize(data, commonOptions.TransformOptions, inputPath, outputPath))
+                    if (!BulkTransform.TrySerialize(data, options.TransformOptions, inputPath, outputPath))
                         continue;
                 data.MaxOptimisation = Optimisation.Same;
                 File.WriteAllText(outputPath, data.Output);

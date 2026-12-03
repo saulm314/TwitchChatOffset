@@ -31,9 +31,9 @@ public static class SubtitleUtils
             _ => throw new InternalException("Internal error: unrecognised shadow type")
         };
 
-    public static void NormaliseByte(ref Plicit<long> byteValue)
+    public static void NormaliseByte(ref long byteValue)
     {
-        byteValue.Value = byteValue.Value switch
+        byteValue = byteValue switch
         {
             < 0 => 0,
             > 255 => 255,

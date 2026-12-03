@@ -9,24 +9,24 @@ namespace TwitchChatOffset.Options.Groups;
 public record SubtitleSectionOptions : OptionGroup<SubtitleSectionOptions>
 {
     [Option(nameof(SubScale))]
-    public Plicit<double> Scale;
+    public double Scale;
 
     [Option(nameof(SubShadow))]
-    public Plicit<Shadow> Shadow;
+    public Shadow Shadow;
 
     [Option(nameof(SubBackgroundOpacity))]
-    public Plicit<long> BackgroundOpacity;
+    public long BackgroundOpacity;
 
     [Option(nameof(SubShadowColor))]
-    public Plicit<string> ShadowColor;
+    public string ShadowColor = null!;
 
     [Option(nameof(SubBackgroundColor))]
-    public Plicit<string> BackgroundColor;
+    public string BackgroundColor = null!;
 
     public void Deconstruct(out float scale, out ShadowType? shadow, out byte backgroundOpacity, out Color shadowColor, out Color backgroundColor)
     {
         scale = (float)(double)Scale;
-        shadow = Shadow.Value.Convert();
+        shadow = Shadow.Convert();
         backgroundOpacity = (byte)(long)BackgroundOpacity;
         shadowColor = FromHtml(ShadowColor);
         backgroundColor = FromHtml(BackgroundColor);

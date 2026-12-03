@@ -7,23 +7,19 @@ namespace TwitchChatOffset.Options;
 
 public class FieldData
 {
-    public FieldData(Type plicitType, OptionAttribute attribute)
+    public FieldData(Type type, OptionAttribute attribute)
     {   
         Attribute = attribute;
-        PlicitType = plicitType;
-        Type = PlicitType.GenericTypeArguments[0];
+        Type = type;
         ElementType = Type;
         if (ElementType.IsArray)
             ElementType = ElementType.GetElementType()!;
         ElementConverter = TypeDescriptor.GetConverter(ElementType);
-        PlicitConstructor = plicitType.GetConstructor([Type, typeof(bool)])!;
         if (attribute.OptionContainer is ICliOptionContainer cliOptionContainer)
             _parseResultGetValueMethod = ParseResultGetValueMethodDefinition.MakeGenericMethod(cliOptionContainer.Option.ValueType);
     }
 
     public readonly OptionAttribute Attribute;
-    public readonly ConstructorInfo PlicitConstructor;
-    public readonly Type PlicitType;
     public readonly Type Type; // possibly array
     public readonly Type ElementType; // not array
     public readonly TypeConverter ElementConverter;
@@ -37,17 +33,16 @@ public class FieldData
 
     public void UnlinkFromOptionContainer() => Attribute.OptionContainer.FieldData = null;
 
-    public IPlicit GetValue(ParseResult parseResult, string? cliDelimiter)
+    public object GetValue(ParseResult parseResult, string? cliDelimiter)
     {
         ICliOptionContainer optionContainer = (ICliOptionContainer)Attribute.OptionContainer;
-        object rawValue = GetCliOptionValue(parseResult, optionContainer.Option);
+        object value = GetCliOptionValue(parseResult, optionContainer.Option);
         if (Type.IsArray)
-            rawValue = Parser.ParseArray((string)rawValue, cliDelimiter!, ElementType, ElementConverter, (string)Attribute.OptionContainer.DefaultValue);
-        bool @explicit = !parseResult.GetResult(optionContainer.Option)!.Implicit;
-        return CreatePlicit(rawValue, @explicit);
+            value = Parser.ParseArray((string)value, cliDelimiter!, ElementType, ElementConverter, (string)Attribute.OptionContainer.DefaultValue);
+        return value;
     }
 
-    public IPlicit CreatePlicit(object rawValue, bool @explicit) => (IPlicit)PlicitConstructor.Invoke([rawValue, @explicit]);
+    public T GetValue<T>(ParseResult parseResult, string? cliDelimiter) => (T)GetValue(parseResult, cliDelimiter);
     
     static FieldData()
     {

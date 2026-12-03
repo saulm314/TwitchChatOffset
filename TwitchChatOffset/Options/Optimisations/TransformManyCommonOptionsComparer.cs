@@ -31,7 +31,7 @@ public class TransformManyCommonOptionsComparer : Comparer<TransformManyCommonOp
         if (compare != 0)
             return compare;
 
-        compare = x.TransformOptions.Format.Value.CompareTo(y.TransformOptions.Format.Value);
+        compare = x.TransformOptions.Format.CompareTo(y.TransformOptions.Format);
         if (compare != 0)
             return compare;
 
@@ -41,8 +41,8 @@ public class TransformManyCommonOptionsComparer : Comparer<TransformManyCommonOp
 
         string xOutputNoExt = Path.GetFileNameWithoutExtension(x.OutputFile);
         string yOutputNoExt = Path.GetFileNameWithoutExtension(y.OutputFile);
-        int xRemaining = xOutputNoExt.GetHashCode() ^ x.OutputDir.Value.GetHashCode() ^ x.Suffix.Value.GetHashCode();
-        int yRemaining = yOutputNoExt.GetHashCode() ^ y.OutputDir.Value.GetHashCode() ^ y.Suffix.Value.GetHashCode();
+        int xRemaining = xOutputNoExt.GetHashCode() ^ x.OutputDir.GetHashCode() ^ x.Suffix.GetHashCode();
+        int yRemaining = yOutputNoExt.GetHashCode() ^ y.OutputDir.GetHashCode() ^ y.Suffix.GetHashCode();
         compare = xRemaining.CompareTo(yRemaining);
         return compare;
     }

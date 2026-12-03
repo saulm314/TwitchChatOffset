@@ -1,7 +1,6 @@
-﻿using TwitchChatOffset.Options;
-using System;
-using System.Collections.Generic;
+﻿using System;
 
 namespace TwitchChatOffset.Csv;
 
-public readonly record struct HeaderGroup(Range HeaderRange, Dictionary<string, FieldPath> DataMap, int? ArrayDelimiterIndex);
+// ArrayDelimiterIndex is possibly -1
+public readonly record struct HeaderGroup(Range Range, int ArrayDelimiterIndex);

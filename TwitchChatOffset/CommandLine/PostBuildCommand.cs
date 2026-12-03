@@ -51,15 +51,14 @@ public static class PostBuildCommand
     private static void CheckCsvTemplate<TOptionGroup>(string templateName) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
         PrintLine($"Checking CSV template {templateName}.csv...");
-        CsvReader<TOptionGroup> reader = new($"../templates/{templateName}.csv", ',', OptionGroup<TOptionGroup>.CreateDefault());
-        TOptionGroup options = CsvSerialization<TOptionGroup>.Deserialize(reader).First();
-        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
+        _ = CsvSerialization<TOptionGroup>.Deserialize($"../templates/{templateName}.csv", ',', OptionGroup<TOptionGroup>.CreateDefault()).First();
+        FieldPath[] fieldPaths = OptionGroup<TOptionGroup>.FieldPaths;
+        CsvPlicit[] plicits = CsvSerialization<TOptionGroup>.Plicits;
+        for (int i = 0; i < fieldPaths.Length; i++)
         {
-            IPlicit plicit = options.ReadField(fieldPath);
-            if (plicit.Explicit)
+            if (plicits[i] >= CsvPlicit.Value)
                 continue;
-            PrintEnumerableError(fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases,
-                $"{templateName} template error: the option with the following aliases is not specified:");
+            PrintError($"{templateName} template error: option {fieldPaths[i].FieldData.Attribute.OptionContainer.Slug} is not specified");
             throw new InternalException($"{templateName} template error");
         }
     }
