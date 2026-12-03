@@ -1,5 +1,4 @@
 ﻿using TwitchChatOffset.Options;
-using TwitchChatOffset.Options.Groups;
 using System;
 using System.Collections.Generic;
 using CSVFile;
@@ -13,21 +12,13 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
     // if no data for a field is found, then it is left with its default value and explicit is set to false, else explicit is set to true
     public static IEnumerable<TOptionGroup> Deserialize(string path, char fieldDelimiter, TOptionGroup @default)
     {
-        OptionGroup<TOptionGroup>.StartParse();
-        try
-        {
-            using CSVReader reader = CSVReader.FromFile(path, new CSVSettings() { FieldDelimiter = fieldDelimiter });
-            HeaderInfo headerInfo = GetHeaderInfo(reader.Headers);
-            int lineNumber = 2; // rows are 1-indexed and first row is the headers
-            foreach (string[] line in reader.Lines())
-                foreach (TOptionGroup data in ReadLine(headerInfo, line, lineNumber++, @default))
-                    yield return data;
-            Plicits = [];
-        }
-        finally
-        {
-            OptionGroup<TOptionGroup>.EndParse();
-        }
+        using CSVReader reader = CSVReader.FromFile(path, new CSVSettings() { FieldDelimiter = fieldDelimiter });
+        HeaderInfo headerInfo = GetHeaderInfo(reader.Headers);
+        int lineNumber = 2; // rows are 1-indexed and first row is the headers
+        foreach (string[] line in reader.Lines())
+            foreach (TOptionGroup data in ReadLine(headerInfo, line, lineNumber++, @default))
+                yield return data;
+        Plicits = [];
     }
 
     // after each iteration of Deserialize, find the plicitness for each FieldPath here
@@ -66,7 +57,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
                         throw new CsvContentException.DuplicateOption(header);
                     fieldPathIndexes[headerIndex] = fieldPathIndex;
                     addedFields.Add(fieldPath.FieldData);
-                    if (Opts.CsvArrayDelimiter.FieldData == fieldPath.FieldData)
+                    if (fieldPath == OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldPath)
                         arrayDelimiterIndex = headerIndex;
                     continue Headers;
                 }

@@ -24,15 +24,6 @@ public class FieldData
     public readonly Type ElementType; // not array
     public readonly TypeConverter ElementConverter;
 
-    public void LinkToOptionContainer()
-    {
-        if (Attribute.OptionContainer.FieldData != null && Attribute.OptionContainer.FieldData != this)
-            throw new InternalException($"Internal error: multiple fieldDatas point to option with alias {Attribute.OptionContainer.StrippedAliases[0]}");
-        Attribute.OptionContainer.FieldData = this;
-    }
-
-    public void UnlinkFromOptionContainer() => Attribute.OptionContainer.FieldData = null;
-
     public object GetValue(ParseResult parseResult, string? cliDelimiter)
     {
         ICliOptionContainer optionContainer = (ICliOptionContainer)Attribute.OptionContainer;

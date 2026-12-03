@@ -12,8 +12,8 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     {
         get
         {
-            if (_fieldPaths != null)
-                return _fieldPaths;
+            if (field != null)
+                return field;
             List<FieldPath> fieldPaths = [];
             FieldInfo[] fields = typeof(TOptionGroup).GetFields(BindingFlags.Instance | BindingFlags.Public);
             foreach (FieldInfo @field in fields)
@@ -35,12 +35,12 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
                 fieldPaths.AddRange(innerFieldPaths.Select(fieldPath => fieldPath with { Path = fieldPath.Path.Insert(0, @field) }));
                 SetSpecialFieldPaths(optionGroupType);
             }
-            return _fieldPaths = [..fieldPaths];
+            return field = [..fieldPaths];
         }
     }
 
-    public static FieldPath? CliDelimiterFieldPath { get; private set; }
-    public static FieldPath? CsvArrayDelimiterFieldPath { get; private set; }
+    public static FieldPath? CliDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
+    public static FieldPath? CsvArrayDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
 
     private static void SetSpecialFieldPath(FieldPath fieldPath)
     {
@@ -61,24 +61,6 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     {
         PropertyInfo property = optionGroupType.GetProperty(propertyName, BindingFlags.Static | BindingFlags.Public)!;
         return (T)property.GetMethod!.Invoke(null, [])!;
-    }
-
-    // must be called at the start of parsing
-    public static void StartParse()
-    {
-        foreach (FieldPath fieldPath in FieldPaths)
-            fieldPath.FieldData.LinkToOptionContainer();
-    }
-
-    // must be called at the end of parsing
-    // else in a subsequent parse of a different option group, creating a link will throw an internal exception
-    // this is an intended design to prevent us from writing parsers and forgetting to create the link
-    // in that case, instead of getting sneaky bugs, a null reference exception will be thrown when fetching field data
-    // both methods here should have references equal to the number of parsers (at time of writing 2: CLI and CSV)
-    public static void EndParse()
-    {
-        foreach (FieldPath fieldPath in FieldPaths)
-            fieldPath.FieldData.UnlinkFromOptionContainer();
     }
 
     public static TOptionGroup CreateDefault()
@@ -119,6 +101,4 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     }
 
     public T ReadField<T>(FieldPath fieldPath) => (T)ReadField(fieldPath);
-
-    private static FieldPath[]? _fieldPaths;
 }

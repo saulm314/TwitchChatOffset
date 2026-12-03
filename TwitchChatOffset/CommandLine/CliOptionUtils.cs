@@ -1,5 +1,4 @@
-﻿using TwitchChatOffset.Options.Groups;
-using System.CommandLine;
+﻿using System.CommandLine;
 using TwitchChatOffset.Options;
 
 namespace TwitchChatOffset.CommandLine;
@@ -17,17 +16,14 @@ public static class CliOptionUtils
 
     public static TOptionGroup ParseOptions<TOptionGroup>(this ParseResult parseResult) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
-        OptionGroup<TOptionGroup>.StartParse();
-        
         // we need to parse the CLI delimiter first, since parsing the other options may rely on knowing the CLI delimiter
-        string cliDelimiter = Opts.CliDelimiter.FieldData!.GetValue<string>(parseResult, null);
+        string cliDelimiter = OptionGroup<TOptionGroup>.CliDelimiterFieldPath!.FieldData.GetValue<string>(parseResult, null);
         TOptionGroup options = new();
         foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
         {
             object value = fieldPath.FieldData.GetValue(parseResult, cliDelimiter);
             options.WriteField(fieldPath, value);
         }
-        OptionGroup<TOptionGroup>.EndParse();
         return options;
     }
 }
