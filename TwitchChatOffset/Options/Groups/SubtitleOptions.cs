@@ -20,17 +20,17 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     [Option(nameof(SubTextColor))]
     public string TextColor = null!;
 
-    [Option(nameof(Opts.SubFontSize))]
-    public long SubFontSize;
+    [Option(nameof(SubFontSize))]
+    public long FontSize;
 
-    [Option(nameof(Opts.SubBackgroundEnable))]
-    public bool SubBackgroundEnable;
+    [Option(nameof(SubBackgroundEnable))]
+    public bool BackgroundEnable;
 
-    [Option(nameof(Opts.SubOutlineDisable))]
-    public bool SubOutlineDisable;
+    [Option(nameof(SubOutlineDisable))]
+    public bool OutlineDisable;
 
-    [Option(nameof(Opts.SubColorSeed))]
-    public long SubColorSeed;
+    [Option(nameof(SubColorSeed))]
+    public long ColorSeed;
 
     public SubtitleSectionOptions SectionOptions = new();
 }

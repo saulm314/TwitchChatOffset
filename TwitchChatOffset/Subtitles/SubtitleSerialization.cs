@@ -39,12 +39,12 @@ public static class SubtitleSerialization
         if (format != Format.Ytt)
         {
             options.SectionOptions.BackgroundOpacity = 0;
-            options.SectionOptions.Shadow = options.SubOutlineDisable ? Shadow.None : Shadow.Glow;
+            options.SectionOptions.Shadow = options.OutlineDisable ? Shadow.None : Shadow.Glow;
         }
         SubtitleDocument sub = format.NewDocument();
         JArray comments = json.D("comments").As<JArray>();
         Dictionary<string, Color> userColors = [];
-        Queue<ChatMessage> visibleMessages = new((int)(long)options.MaxMessages);
+        Queue<ChatMessage> visibleMessages = new((int)options.MaxMessages);
         foreach (JToken comment in comments)
         {
             ChatMessage chatMessage = GetChatMessage(comment, userColors, options, format);
@@ -64,7 +64,7 @@ public static class SubtitleSerialization
             Line lastLine = GetLine(visibleMessages, null, options, format);
             sub.Lines.Add(lastLine);
         }
-        format.ApplyAssStyles(sub, options.SubFontSize, options.SubBackgroundEnable, options.WindowOpacity);
+        format.ApplyAssStyles(sub, options.FontSize, options.BackgroundEnable, options.WindowOpacity);
 
         StringWriter stringWriter = new() { NewLine = "\n" };
         sub.Save(stringWriter);
@@ -79,7 +79,7 @@ public static class SubtitleSerialization
         JToken message = comment.D("message");
         string displayName = comment.D("commenter").D("display_name").As<string>();
         string messageStr = message.D("body").As<string>();
-        GetWrappedMessage(displayName, messageStr, (int)(long)options.MaxCharsPerLine, out string wrappedDisplayName, out string wrappedMessage);
+        GetWrappedMessage(displayName, messageStr, (int)options.MaxCharsPerLine, out string wrappedDisplayName, out string wrappedMessage);
 
         Color userColor = GetUserColor(userColors, displayName, message, options);
 
@@ -96,7 +96,7 @@ public static class SubtitleSerialization
         string? userColorStr = message.D("user_color").AsN<string>()?.Value;
         if (userColorStr == null)
         {
-            color = GetRandomDeterministicColor(user, (int)(long)options.SubColorSeed);
+            color = GetRandomDeterministicColor(user, (int)options.ColorSeed);
             userColors.Add(user, color);
             return color;
         }
@@ -166,6 +166,6 @@ public static class SubtitleSerialization
         DateTime start = SubtitleDocument.TimeBase + lastChatMessage.Time;
         DateTime end = SubtitleDocument.TimeBase + (nextChatMessage?.Time ?? format.GetMaxTimeSpan(lastChatMessage));
         // if any line has the same start and end value, YTSubConverter appears to automatically get rid of that line when saving the YTT file
-        return format.NewLine(start, end, sections, options.Position, (byte)(long)options.WindowOpacity);
+        return format.NewLine(start, end, sections, options.Position, (byte)options.WindowOpacity);
     }
 }

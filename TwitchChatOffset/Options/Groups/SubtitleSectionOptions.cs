@@ -25,9 +25,9 @@ public record SubtitleSectionOptions : OptionGroup<SubtitleSectionOptions>
 
     public void Deconstruct(out float scale, out ShadowType? shadow, out byte backgroundOpacity, out Color shadowColor, out Color backgroundColor)
     {
-        scale = (float)(double)Scale;
+        scale = (float)Scale;
         shadow = Shadow.Convert();
-        backgroundOpacity = (byte)(long)BackgroundOpacity;
+        backgroundOpacity = (byte)BackgroundOpacity;
         shadowColor = FromHtml(ShadowColor);
         backgroundColor = FromHtml(BackgroundColor);
     }
