@@ -108,7 +108,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             return;
         FieldData fieldData = fieldPath.FieldData;
         object defaultValue = fieldData.Attribute.OptionContainer.DefaultValue;
-        object? value = Parser.TryParse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
+        object? value = Parser.Parse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
         if (value == null)
         {
             PrintWarning($"at row {lineNumber}, column \"{headerInfo.Headers[headerIndex]}\"", IndentNext);
