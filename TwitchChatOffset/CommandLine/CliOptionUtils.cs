@@ -1,5 +1,6 @@
-﻿using System.CommandLine;
-using TwitchChatOffset.Options;
+﻿using TwitchChatOffset.Options;
+using TwitchChatOffset.Parsing;
+using System.CommandLine;
 
 namespace TwitchChatOffset.CommandLine;
 
@@ -7,9 +8,9 @@ public static class CliOptionUtils
 {
     public static void AddOptions<TOptionGroup>(this Command command) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
-        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
+        foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
         {
-            ICliOptionContainer optionContainer = (ICliOptionContainer)fieldPath.FieldData.Attribute.OptionContainer;
+            CliOptionContainer optionContainer = (CliOptionContainer)fieldData.OptionContainer;
             command.Add(optionContainer.Option);
         }
     }
@@ -17,12 +18,16 @@ public static class CliOptionUtils
     public static TOptionGroup ParseOptions<TOptionGroup>(this ParseResult parseResult) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
         // we need to parse the CLI delimiter first, since parsing the other options may rely on knowing the CLI delimiter
-        string cliDelimiter = OptionGroup<TOptionGroup>.CliDelimiterFieldPath!.FieldData.GetValue<string>(parseResult, null);
+        CliOptionContainer cliDelimiterOptionContainer = (CliOptionContainer)OptionGroup<TOptionGroup>.CliDelimiterFieldData!.OptionContainer;
+        Option<string> cliDelimiterOption = (Option<string>)cliDelimiterOptionContainer.Option;
+        string cliDelimiter = parseResult.GetValue(cliDelimiterOption)!;
         TOptionGroup options = new();
-        foreach (FieldPath fieldPath in OptionGroup<TOptionGroup>.FieldPaths)
+        foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
         {
-            object value = fieldPath.FieldData.GetValue(parseResult, cliDelimiter);
-            options.WriteField(fieldPath, value);
+            CliOptionContainer optionContainer = (CliOptionContainer)fieldData.OptionContainer;
+            string rawValue = optionContainer.GetRawValue(parseResult);
+            object? value = Parser.Parse(rawValue, optionContainer, cliDelimiter);
+            options.WriteField(fieldData, value);
         }
         return options;
     }

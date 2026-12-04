@@ -1,4 +1,5 @@
 ﻿using static TwitchChatOffset.Options.Groups.Opts;
+using System.Drawing;
 using YTSubConverter.Shared;
 
 namespace TwitchChatOffset.Options.Groups;
@@ -15,10 +16,10 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     public long MaxCharsPerLine;
 
     [Option(nameof(SubWindowOpacity))]
-    public long WindowOpacity;
+    public byte WindowOpacity;
 
     [Option(nameof(SubTextColor))]
-    public string TextColor = null!;
+    public Color TextColor;
 
     [Option(nameof(SubFontSize))]
     public long FontSize;

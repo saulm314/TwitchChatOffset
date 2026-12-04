@@ -22,8 +22,6 @@ public static class SubtitleSerialization
             PrintWarning("Warning: sub-max-messages is less than 1 which is not supported; treating it as 1 instead", IndentNext);
             options.MaxMessages = 1;
         }
-        SubtitleUtils.NormaliseByte(ref options.WindowOpacity);
-        SubtitleUtils.NormaliseByte(ref options.SectionOptions.BackgroundOpacity);
         if (format == Format.Ytt && options.WindowOpacity == 255)
         {
             PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
@@ -32,7 +30,7 @@ public static class SubtitleSerialization
         }
         if (options.SectionOptions.BackgroundOpacity == 255)
         {
-            PrintWarning("Warning: ytt-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
+            PrintWarning("Warning: sub-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
                 IndentNext);
             options.SectionOptions.BackgroundOpacity = 254;
         }
@@ -84,7 +82,7 @@ public static class SubtitleSerialization
         Color userColor = GetUserColor(userColors, displayName, message, options);
 
         Section displayNameSection = format.NewSection(wrappedDisplayName, options.SectionOptions, userColor);
-        Section messageSection = format.NewSection(wrappedMessage, options.SectionOptions, FromHtml(options.TextColor));
+        Section messageSection = format.NewSection(wrappedMessage, options.SectionOptions, options.TextColor);
 
         return new(displayNameSection, messageSection, timeSpan);
     }

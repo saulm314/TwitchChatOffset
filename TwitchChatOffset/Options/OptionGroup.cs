@@ -8,13 +8,13 @@ namespace TwitchChatOffset.Options;
 
 public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup : OptionGroup<TOptionGroup>, new()
 {
-    public static FieldPath[] FieldPaths
+    public static FieldData[] FieldDatas
     {
         get
         {
             if (field != null)
                 return field;
-            List<FieldPath> fieldPaths = [];
+            List<FieldData> fieldDatas = [];
             FieldInfo[] fields = typeof(TOptionGroup).GetFields(BindingFlags.Instance | BindingFlags.Public);
             foreach (FieldInfo @field in fields)
             {
@@ -22,83 +22,82 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
                 if (attribute != null)
                 {
                     ImmutableArray<FieldInfo> path = [@field];
-                    FieldData fieldData = new(@field.FieldType, attribute);
-                    FieldPath fieldPath = new(path, fieldData);
-                    fieldPaths.Add(fieldPath);
-                    SetSpecialFieldPath(fieldPath);
+                    FieldData fieldData = new(path, attribute.OptionContainer);
+                    fieldDatas.Add(fieldData);
+                    SetSpecialFieldData(fieldData);
                     continue;
                 }
                 Type optionGroupType = typeof(OptionGroup<>).MakeGenericType(@field.FieldType);
                 if (!@field.FieldType.IsClass || !@field.FieldType.IsAssignableTo(optionGroupType))
                     continue;
-                FieldPath[] innerFieldPaths = GetPropertyValue<FieldPath[]>(optionGroupType, nameof(FieldPaths));
-                fieldPaths.AddRange(innerFieldPaths.Select(fieldPath => fieldPath with { Path = fieldPath.Path.Insert(0, @field) }));
-                SetSpecialFieldPaths(optionGroupType);
+                FieldData[] innerFieldDatas = GetPropertyValue<FieldData[]>(optionGroupType, nameof(FieldDatas));
+                fieldDatas.AddRange(innerFieldDatas.Select(fieldData => new FieldData(fieldData.Path.Insert(0, @field), fieldData.OptionContainer)));
+                SetSpecialFieldDatas(optionGroupType);
             }
             HashSet<string> aliases = [];
-            foreach (FieldPath fieldPath in fieldPaths)
-                foreach (string alias in fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases)
+            foreach (FieldData fieldData in fieldDatas)
+                foreach (string alias in fieldData.OptionContainer.StrippedAliases)
                     if (!aliases.Add(alias))
                         throw new InternalException($"Internal error: duplicate alias \"{alias}\" found in {typeof(TOptionGroup)}");
-            return field = [..fieldPaths];
+            return field = [..fieldDatas];
         }
     }
 
-    public static FieldPath? CliDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
-    public static FieldPath? CsvArrayDelimiterFieldPath { get { _ = FieldPaths; return field; } private set; }
+    public static FieldData? CliDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
+    public static FieldData? CsvArrayDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
 
     public static TOptionGroup CreateDefault()
     {
         TOptionGroup optionGroup = new();
-        foreach (FieldPath fieldPath in FieldPaths)
-            optionGroup.WriteField(fieldPath, fieldPath.FieldData.Attribute.OptionContainer.DefaultValue);
+        foreach (FieldData fieldData in FieldDatas)
+            optionGroup.WriteField(fieldData, fieldData.OptionContainer.DefaultValue);
         return optionGroup;
     }
 
     public TOptionGroup DeepClone()
     {
         TOptionGroup clone = new();
-        foreach (FieldPath fieldPath in FieldPaths)
+        foreach (FieldData fieldData in FieldDatas)
         {
-            object value = ReadField(fieldPath);
-            clone.WriteField(fieldPath, value);
+            object value = ReadField(fieldData);
+            clone.WriteField(fieldData, value);
         }
         return clone;
     }
 
     object ICloneable.Clone() => DeepClone();
 
-    public void WriteField(FieldPath fieldPath, object value)
+    public void WriteField(FieldData fieldData, object value)
     {
         object o = this;
-        for (int i = 0; i < fieldPath.Path.Length - 1; i++)
-            o = fieldPath.Path[i].GetValue(o)!;
-        fieldPath.Path[^1].SetValue(o, value);
+        for (int i = 0; i < fieldData.Path.Length - 1; i++)
+            o = fieldData.Path[i].GetValue(o)!;
+        fieldData.Path[^1].SetValue(o, value);
     }
 
-    public object ReadField(FieldPath fieldPath)
+    public object ReadField(FieldData fieldData)
     {
         object o = this;
-        foreach (FieldInfo field in fieldPath.Path)
+        foreach (FieldInfo field in fieldData.Path)
             o = field.GetValue(o)!;
         return o;
     }
 
-    public T ReadField<T>(FieldPath fieldPath) => (T)ReadField(fieldPath);
+    public T ReadField<T>(FieldData fieldData) => (T)ReadField(fieldData);
 
-    private static void SetSpecialFieldPath(FieldPath fieldPath)
+    private static void SetSpecialFieldData(FieldData fieldData)
     {
-        switch (fieldPath.FieldData.Attribute.OptionContainer.Slug)
+        switch (fieldData.OptionContainer.Slug)
         {
-        case "cli-delimiter":       CliDelimiterFieldPath = fieldPath; break;
-        case "csv-array-delimiter": CsvArrayDelimiterFieldPath = fieldPath; break;
+        case "cli-delimiter":       CliDelimiterFieldData = fieldData;      break;
+        case "csv-array-delimiter": CsvArrayDelimiterFieldData = fieldData; break;
         }
     }
 
-    private static void SetSpecialFieldPaths(Type optionGroupType)
+    private static void SetSpecialFieldDatas(Type optionGroupType)
     {
-        CliDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CliDelimiterFieldPath));
-        CsvArrayDelimiterFieldPath = GetPropertyValue<FieldPath?>(optionGroupType, nameof(CsvArrayDelimiterFieldPath));
+        CliDelimiterFieldData = GetPropertyValue<FieldData?>(optionGroupType, nameof(CliDelimiterFieldData));
+        CsvArrayDelimiterFieldData = GetPropertyValue<FieldData?>(optionGroupType, nameof(CsvArrayDelimiterFieldData));
     }
 
     private static T GetPropertyValue<T>(Type optionGroupType, string propertyName)

@@ -52,13 +52,13 @@ public static class PostBuildCommand
     {
         PrintLine($"Checking CSV template {templateName}.csv...");
         _ = CsvSerialization<TOptionGroup>.Deserialize($"../templates/{templateName}.csv", ',', OptionGroup<TOptionGroup>.CreateDefault()).First();
-        FieldPath[] fieldPaths = OptionGroup<TOptionGroup>.FieldPaths;
+        FieldData[] fieldDatas = OptionGroup<TOptionGroup>.FieldDatas;
         CsvPlicit[] plicits = CsvSerialization<TOptionGroup>.Plicits;
-        for (int i = 0; i < fieldPaths.Length; i++)
+        for (int i = 0; i < fieldDatas.Length; i++)
         {
             if (plicits[i] >= CsvPlicit.Value)
                 continue;
-            PrintError($"{templateName} template error: option {fieldPaths[i].FieldData.Attribute.OptionContainer.Slug} is not specified");
+            PrintError($"{templateName} template error: option {fieldDatas[i].OptionContainer.Slug} is not specified");
             throw new InternalException($"{templateName} template error");
         }
     }

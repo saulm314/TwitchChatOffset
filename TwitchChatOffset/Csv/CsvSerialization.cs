@@ -1,4 +1,5 @@
 ﻿using TwitchChatOffset.Options;
+using TwitchChatOffset.Parsing;
 using System;
 using System.Collections.Generic;
 using CSVFile;
@@ -8,8 +9,7 @@ namespace TwitchChatOffset.Csv;
 public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGroup<TOptionGroup>, new()
 {
     // deserialize CSV content into fields in a class TOptionGroup that extends from OptionGroup<TOptionGroup>
-    // type TOptionGroup may not have any duplicate aliases (across multiple fields or in the same field), or an internal exception will be thrown
-    // if no data for a field is found, then it is left with its default value and explicit is set to false, else explicit is set to true
+    // if no data is found, the value from @default is used
     public static IEnumerable<TOptionGroup> Deserialize(string path, char fieldDelimiter, TOptionGroup @default)
     {
         using CSVReader reader = CSVReader.FromFile(path, new CSVSettings() { FieldDelimiter = fieldDelimiter });
@@ -21,23 +21,23 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         Plicits = [];
     }
 
-    // after each iteration of Deserialize, find the plicitness for each FieldPath here
-    // given in the same order as OptionGroup<TOptionGroup>.FieldPaths
+    // after each iteration of Deserialize, find the plicitness for each FieldData here
+    // given in the same order as OptionGroup<TOptionGroup>.FieldDatas
     public static CsvPlicit[] Plicits { get; private set; } = [];
 
     private static HeaderInfo GetHeaderInfo(string[] headers)
     {
-        int[] fieldPathIndexes = new int[headers.Length];
-        Array.Fill(fieldPathIndexes, -1);
+        int[] fieldDataIndexes = new int[headers.Length];
+        Array.Fill(fieldDataIndexes, -1);
         Range[] ranges = [..headers.Split("/next")];
         HeaderGroup[] headerGroups = new HeaderGroup[ranges.Length];
         for (int i = 0; i < ranges.Length; i++)
-            headerGroups[i] = SetFieldPathIndexes(headers, ranges[i], fieldPathIndexes);
-        return new(headers, fieldPathIndexes, headerGroups);
+            headerGroups[i] = SetFieldDataIndexes(headers, ranges[i], fieldDataIndexes);
+        return new(headers, fieldDataIndexes, headerGroups);
     }
 
-    // array of indexes to access FieldPath from OptionGroup<TOptionGroup>.FieldPaths
-    private static HeaderGroup SetFieldPathIndexes(ReadOnlySpan<string> headers, Range range, int[] fieldPathIndexes)
+    // array of indexes to access FieldData from OptionGroup<TOptionGroup>.FieldDatas
+    private static HeaderGroup SetFieldDataIndexes(ReadOnlySpan<string> headers, Range range, int[] fieldDataIndexes)
     {
         HashSet<FieldData> addedFields = [];
         int arrayDelimiterIndex = -1;
@@ -45,19 +45,19 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         for (int headerIndex = range.Start.Value; headerIndex < range.End.Value; headerIndex++)
         {
             string header = headers[headerIndex];
-            FieldPath[] fieldPaths = OptionGroup<TOptionGroup>.FieldPaths;
-            for (int fieldPathIndex = 0; fieldPathIndex < fieldPaths.Length; fieldPathIndex++)
+            FieldData[] fieldDatas = OptionGroup<TOptionGroup>.FieldDatas;
+            for (int fieldDataIndex = 0; fieldDataIndex < fieldDatas.Length; fieldDataIndex++)
             {
-                FieldPath fieldPath = fieldPaths[fieldPathIndex];
-                foreach (string alias in fieldPath.FieldData.Attribute.OptionContainer.StrippedAliases)
+                FieldData fieldData = fieldDatas[fieldDataIndex];
+                foreach (string alias in fieldData.OptionContainer.StrippedAliases)
                 {
                     if (alias != header)
                         continue;
-                    if (addedFields.Contains(fieldPath.FieldData))
+                    if (addedFields.Contains(fieldData))
                         throw new CsvContentException.DuplicateOption(header);
-                    fieldPathIndexes[headerIndex] = fieldPathIndex;
-                    addedFields.Add(fieldPath.FieldData);
-                    if (fieldPath == OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldPath)
+                    fieldDataIndexes[headerIndex] = fieldDataIndex;
+                    addedFields.Add(fieldData);
+                    if (fieldData == OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldData)
                         arrayDelimiterIndex = headerIndex;
                     continue Headers;
                 }
@@ -72,7 +72,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         string? previousArrayDelimiter = null;
         foreach (HeaderGroup headerGroup in headerInfo.HeaderGroups)
         {
-            Plicits = new CsvPlicit[OptionGroup<TOptionGroup>.FieldPaths.Length];
+            Plicits = new CsvPlicit[OptionGroup<TOptionGroup>.FieldDatas.Length];
             (Range range, int arrayDelimiterIndex) = headerGroup;
             TOptionGroup data = previousData?.DeepClone() ?? @default.DeepClone();
             ReadOnlySpan<string> groupHeaders = headerInfo.Headers.AsSpan(range);
@@ -84,7 +84,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             else
                 subline = line.AsSpan(range);
             int fieldCount = int.Min(subline.Length, groupHeaders.Length);
-            string arrayDelimiter = @default.ReadField<string>(OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldPath!);
+            string arrayDelimiter = @default.ReadField<string>(OptionGroup<TOptionGroup>.CsvArrayDelimiterFieldData!);
             if (previousArrayDelimiter != null)
                 arrayDelimiter = previousArrayDelimiter;
             if (arrayDelimiterIndex >= 0 && subline[arrayDelimiterIndex] != string.Empty)
@@ -99,23 +99,22 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
 
     private static void ReadField(HeaderInfo headerInfo, TOptionGroup data, string field, int headerIndex, int lineNumber, string arrayDelimiter)
     {
-        int fieldPathIndex = headerInfo.FieldPathIndexes[headerIndex];
-        if (fieldPathIndex < 0)
+        int fieldDataIndex = headerInfo.FieldDataIndexes[headerIndex];
+        if (fieldDataIndex < 0)
             return;
-        FieldPath fieldPath = OptionGroup<TOptionGroup>.FieldPaths[fieldPathIndex];
-        Plicits[fieldPathIndex] = CsvPlicit.Column;
+        FieldData fieldData = OptionGroup<TOptionGroup>.FieldDatas[fieldDataIndex];
+        Plicits[fieldDataIndex] = CsvPlicit.Column;
         if (field == string.Empty)
             return;
-        FieldData fieldData = fieldPath.FieldData;
-        object defaultValue = fieldData.Attribute.OptionContainer.DefaultValue;
-        object? value = Parser.Parse(field, arrayDelimiter, fieldData.Type, fieldData.ElementType, fieldData.ElementConverter, defaultValue);
+        object defaultValue = fieldData.OptionContainer.DefaultValue;
+        object? value = Parser.Parse(field, fieldData.OptionContainer, arrayDelimiter);
         if (value == null)
         {
-            PrintWarning($"at row {lineNumber}, column \"{headerInfo.Headers[headerIndex]}\"", IndentNext);
+            PrintError($"at row {lineNumber}, column \"{headerInfo.Headers[headerIndex]}\"", IndentNext);
             PrintWarning("Treating as an empty field...");
             return;
         }
-        Plicits[fieldPathIndex] = CsvPlicit.Value;
-        data.WriteField(fieldPath, value);
+        Plicits[fieldDataIndex] = CsvPlicit.Value;
+        data.WriteField(fieldData, value);
     }
 }

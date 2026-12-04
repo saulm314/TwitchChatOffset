@@ -31,16 +31,6 @@ public static class SubtitleUtils
             _ => throw new InternalException("Internal error: unrecognised shadow type")
         };
 
-    public static void NormaliseByte(ref long byteValue)
-    {
-        byteValue = byteValue switch
-        {
-            < 0 => 0,
-            > 255 => 255,
-            _ => byteValue
-        };
-    }
-
     public static bool IsSubtitle(this Format format)
         => format switch
         {

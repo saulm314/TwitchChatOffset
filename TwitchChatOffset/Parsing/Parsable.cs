@@ -1,0 +1,36 @@
+﻿using System;
+using System.ComponentModel;
+using System.Linq;
+using System.Runtime.CompilerServices;
+
+namespace TwitchChatOffset.Parsing;
+
+public class Parsable
+{
+    public Parsable(Type type, string unparsedDefaultValue, params string[] unparsedDefaultElements)
+    {
+        TypeData = new(type, TypeDescriptor.GetConverter(type));
+        if (!type.IsArray)
+            ElementTypeDatas = [];
+        else if (!type.IsAssignableTo(typeof(ITuple)))
+        {
+            Type elementType = type.GetElementType()!;
+            ElementTypeDatas = [new(elementType, TypeDescriptor.GetConverter(elementType))];
+        }
+        else
+            ElementTypeDatas = [..type.GenericTypeArguments.Select(elementType => new TypeData(elementType, TypeDescriptor.GetConverter(elementType)))];
+        UnparsedDefaultValue = unparsedDefaultValue;
+        UnparsedDefaultElements = unparsedDefaultElements;
+        DefaultValue = Parser.ParseElement(unparsedDefaultValue, TypeData, unparsedDefaultValue) ?? throw new InternalException();
+        DefaultElements = new object[unparsedDefaultElements.Length];
+        for (int i = 0; i < DefaultElements.Length; i++)
+            DefaultElements[i] = Parser.ParseElement(unparsedDefaultElements[i], ElementTypeDatas[i], unparsedDefaultElements[i]) ?? throw new InternalException();
+    }
+
+    public readonly TypeData TypeData; // possibly array
+    public readonly TypeData[] ElementTypeDatas; // not arrays, if more than one then these denote tuple sub-types
+    public readonly string UnparsedDefaultValue;
+    public readonly string[] UnparsedDefaultElements;
+    public readonly object DefaultValue;
+    public readonly object[] DefaultElements;
+}
