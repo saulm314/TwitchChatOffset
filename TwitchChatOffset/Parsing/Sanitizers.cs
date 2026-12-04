@@ -2,16 +2,15 @@
 
 namespace TwitchChatOffset.Parsing;
 
-public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer = null, Func<string, string?>?[]? stringElementSanitizers = null,
-    Func<object, object?>? objectSanitizer = null, Func<object, object?>?[]? objectElementSanitizers = null)
+public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
 {
     public string? SanitizeString(string str)
     {
-        if (stringSanitizer == null)
+        if (rawSanitizers.StringSanitizer == null)
             return str;
         try
         {
-            return stringSanitizer(str);
+            return rawSanitizers.StringSanitizer(str);
         }
         catch
         {
@@ -28,9 +27,9 @@ public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer
             static string? BlankSanitize(string str) => str;
             Func<string, string?>[] sanitizers = new Func<string, string?>[elementCount];
             Array.Fill(sanitizers, BlankSanitize);
-            for (int i = 0; i < stringElementSanitizers?.Length; i++)
+            for (int i = 0; i < rawSanitizers.StringElementSanitizers?.Length; i++)
             {
-                Func<string, string?>? sanitizer = stringElementSanitizers[i];
+                Func<string, string?>? sanitizer = rawSanitizers.StringElementSanitizers[i];
                 if (sanitizer == null)
                     continue;
                 int staticIndex = i;
@@ -38,7 +37,7 @@ public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer
                 {
                     try
                     {
-                        return stringElementSanitizers![staticIndex]!(str);
+                        return rawSanitizers.StringElementSanitizers![staticIndex]!(str);
                     }
                     catch
                     {
@@ -53,11 +52,11 @@ public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer
 
     public object? SanitizeObject(object obj)
     {
-        if (objectSanitizer == null)
+        if (rawSanitizers.ObjectSanitizer == null)
             return obj;
         try
         {
-            return objectSanitizer(obj);
+            return rawSanitizers.ObjectSanitizer(obj);
         }
         catch
         {
@@ -74,9 +73,9 @@ public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer
             static object? BlankSanitize(object obj) => obj;
             Func<object, object?>[] sanitizers = new Func<object, object?>[elementCount];
             Array.Fill(sanitizers, BlankSanitize);
-            for (int i = 0; i < objectElementSanitizers?.Length; i++)
+            for (int i = 0; i < rawSanitizers.ObjectElementSanitizers?.Length; i++)
             {
-                Func<object, object?>? sanitizer = objectElementSanitizers[i];
+                Func<object, object?>? sanitizer = rawSanitizers.ObjectElementSanitizers[i];
                 if (sanitizer == null)
                     continue;
                 int staticIndex = i;
@@ -84,7 +83,7 @@ public class Sanitizers(int elementCount, Func<string, string?>? stringSanitizer
                 {
                     try
                     {
-                        return objectElementSanitizers![staticIndex]!(obj);
+                        return rawSanitizers.ObjectElementSanitizers![staticIndex]!(obj);
                     }
                     catch
                     {

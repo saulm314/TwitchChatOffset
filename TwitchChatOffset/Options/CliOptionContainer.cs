@@ -7,7 +7,7 @@ namespace TwitchChatOffset.Options;
 
 public class CliOptionContainer : OptionContainer
 {
-    public CliOptionContainer(string[] aliases, Type type, string description, string unparsedDefaultValue, Sanitizers? sanitizers = null,
+    public CliOptionContainer(string[] aliases, Type type, string description, string unparsedDefaultValue, RawSanitizers? sanitizers = null,
         Type? helpEnumType = null, params string[] unparsedDefaultElements)
         : base(aliases, type, unparsedDefaultValue, sanitizers, unparsedDefaultElements)
     {
