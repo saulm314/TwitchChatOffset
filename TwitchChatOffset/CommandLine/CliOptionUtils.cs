@@ -29,6 +29,7 @@ public static class CliOptionUtils
             object? value = Parser.Parse(rawValue, optionContainer, cliDelimiter);
             if (value == null)
             {
+                PrintError($"for option \"{optionContainer.Slug}\"", IndentNext);
                 parseResult.CommandResult.Command.Parse("--help").Invoke();
                 Environment.Exit(1);
             }

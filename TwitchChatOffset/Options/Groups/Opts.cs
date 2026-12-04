@@ -1,4 +1,5 @@
 ﻿using static TwitchChatOffset.Parsing.Sanitizers;
+using TwitchChatOffset.CommandLine;
 using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Subtitles;
 using System.Drawing;
@@ -11,7 +12,7 @@ public static class Opts
     public static CliOptionContainer Start => new(["--start"], typeof(long),
         "Starting point in seconds before which to dismiss chat messages (optional)",
         "0",
-        new(ObjectSanitizer: ValidateNumNonNegative));
+        new(ObjectSanitizer: num => Validate(num, num => (long)num >= 0, $"{num} must be at least 0")));
 
     public static CliOptionContainer End => new(["--end"], typeof(long),
         "Ending point in seconds after which to dismiss chat messages, or any negative number for no ending point (optional)",
@@ -19,7 +20,8 @@ public static class Opts
 
     public static CliOptionContainer Delay => new(["--delay"], typeof(long),
         "Delay in seconds to apply to all messages after cutting out unneeded messages (optional)",
-        "0");
+        "0",
+        new(ObjectSanitizer: num => Validate(num, num => (long)num >= 0, $"{num} must be at least 0")));
 
     public static CliOptionContainer Format => new(["--format", "--formatting", "-f"], typeof(Format),
         "Format for the output file (optional)",
@@ -31,19 +33,23 @@ public static class Opts
 
     public static CliOptionContainer SubMaxMessages => new(["--sub-max-messages"], typeof(long),
         "[YTT|ASS] Maximum number of messages to display at once for subtitles (must be at least 1) (optional)",
-        "4");
+        "4",
+        new(ObjectSanitizer: num => Validate(num, num => (long)num >= 1, $"{num} must be at least 1")));
 
     public static CliOptionContainer SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"], typeof(long),
         "[YTT|ASS] Maximum number of characters to display in a single subtitle line before it wraps to a New line (optional)",
-        "40");
+        "40",
+        new(ObjectSanitizer: num => Validate(num, num => (long)num >= 6, $"{num} must be at least 6")));
 
     public static CliOptionContainer SubScale => new(["--sub-scale"], typeof(float),
         "[YTT] YTT subtitle size (e.g. 0, 0.5, 1.5, etc.) (must be at least 0) (YTT only) (optional)",
-        "0");
+        "0",
+        new(ObjectSanitizer: num => Validate(num, num => (float)num >= 0f, $"{num} must be at least 0")));
 
     public static CliOptionContainer SubFontSize => new(["--sub-font-size"], typeof(long),
         "[ASS] ASS subtitle font size (e.g. 18, 15, 25, etc.) (must be a positive integer) (ASS only) (optional)",
-        "18");
+        "18",
+        new(ObjectSanitizer: num => Validate(num, num => (long)num >= 1, $"{num} must be at least 1")));
 
     public static CliOptionContainer SubShadow => new(["--sub-shadow"], typeof(Shadow),
         "[YTT] YTT Shadow type (or none) for subtitles (YTT only) (optional)",

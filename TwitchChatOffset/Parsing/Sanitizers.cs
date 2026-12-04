@@ -12,15 +12,14 @@ public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
         return Path.GetRelativePath(".", path);
     }
 
-    public static object? ValidateNumNonNegative(object obj)
+    public static object? Validate(object obj, Predicate<object> predicate, string error)
     {
-        long num = (long)obj;
-        if (num < 0)
+        if (!predicate(obj))
         {
-            PrintError($"Number {obj} must not be negative", IndentNext);
+            PrintError(error, IndentNext);
             return null;
         }
-        return num;
+        return obj;
     }
 
     public string? SanitizeString(string str)

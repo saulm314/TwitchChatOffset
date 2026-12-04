@@ -2,8 +2,9 @@
 using System;
 using System.CommandLine;
 using System.Text;
+using TwitchChatOffset.Options;
 
-namespace TwitchChatOffset.Options;
+namespace TwitchChatOffset.CommandLine;
 
 public class CliOptionContainer : OptionContainer
 {
