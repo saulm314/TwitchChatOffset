@@ -37,7 +37,7 @@ public static class SubtitleSerialization
         if (format != Format.Ytt)
         {
             options.SectionOptions.BackgroundOpacity = 0;
-            options.SectionOptions.Shadow = options.OutlineDisable ? Shadow.None : Shadow.Glow;
+            options.SectionOptions.Shadow = options.OutlineDisable ? null : ShadowType.Glow;
         }
         SubtitleDocument sub = format.NewDocument();
         JArray comments = json.D("comments").As<JArray>();

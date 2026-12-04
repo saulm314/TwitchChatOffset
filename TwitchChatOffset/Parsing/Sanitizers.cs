@@ -1,9 +1,17 @@
 ﻿using System;
+using System.IO;
 
 namespace TwitchChatOffset.Parsing;
 
 public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
 {
+    public static string SanitizeFilePath(string path)
+    {
+        if (path == string.Empty)
+            return string.Empty;
+        return Path.GetRelativePath(".", path);
+    }
+
     public string? SanitizeString(string str)
     {
         if (rawSanitizers.StringSanitizer == null)

@@ -11,7 +11,7 @@ public record SubtitleSectionOptions : OptionGroup<SubtitleSectionOptions>
     public float Scale;
 
     [Option(nameof(SubShadow))]
-    public Shadow Shadow;
+    public ShadowType? Shadow;
 
     [Option(nameof(SubBackgroundOpacity))]
     public byte BackgroundOpacity;
@@ -25,7 +25,7 @@ public record SubtitleSectionOptions : OptionGroup<SubtitleSectionOptions>
     public void Deconstruct(out float scale, out ShadowType? shadow, out byte backgroundOpacity, out Color shadowColor, out Color backgroundColor)
     {
         scale = Scale;
-        shadow = Shadow.Convert();
+        shadow = Shadow;
         backgroundOpacity = BackgroundOpacity;
         shadowColor = ShadowColor;
         backgroundColor = BackgroundColor;

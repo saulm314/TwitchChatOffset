@@ -1,4 +1,5 @@
-﻿using TwitchChatOffset.ConsoleUtils;
+﻿using static TwitchChatOffset.Parsing.Sanitizers;
+using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Subtitles;
 using System.Drawing;
 using YTSubConverter.Shared;
@@ -45,7 +46,8 @@ public static class Opts
 
     public static CliOptionContainer SubShadow => new(["--sub-shadow"], typeof(Shadow),
         "[YTT] YTT Shadow type (or none) for subtitles (YTT only) (optional)",
-        "glow");
+        "glow",
+        new(ObjectSanitizer: shadow => ((Shadow)shadow).Convert()));
 
     public static CliOptionContainer SubOutlineDisable => new(["--sub-outline-disable"], typeof(bool),
         "[ASS] Disable outline for ASS subtitles (ASS only) (optional)",
@@ -81,19 +83,23 @@ public static class Opts
 
     public static CliOptionContainer InputFile => new(["--input-file"], typeof(string),
         "Input file (optional)",
-        string.Empty);
+        string.Empty,
+        new(StringSanitizer: SanitizeFilePath));
 
     public static CliOptionContainer InputDir => new(["--input-directory", "--input-dir", "--input", "-i"], typeof(string),
         "Input directory (optional)",
-        ".");
+        ".",
+        new(StringSanitizer: SanitizeFilePath));
 
     public static CliOptionContainer OutputFile => new(["--output-file"], typeof(string),
         "Output file (optional)",
-        string.Empty);
+        string.Empty,
+        new(StringSanitizer: SanitizeFilePath));
 
     public static CliOptionContainer OutputDir => new(["--output-directory", "--output-dir", "--output", "-o"], typeof(string),
         "Output directory (will create if doesn't exist) (optional)",
-        ".");
+        ".",
+        new(StringSanitizer: SanitizeFilePath));
 
     public static CliOptionContainer Suffix => new(["--suffix"], typeof(string),
         "Suffix override for output file, e.g. \".json\", \".ytt\", \"-transformed.json\", etc., or \"/auto\" for no suffix override (optional)",
@@ -121,7 +127,8 @@ public static class Opts
 
     public static CliOptionContainer CsvPath => new(["--csv-path", "--csv"], typeof(string),
         "CSV path to specify options for multiple outputs per input (optional)",
-        string.Empty);
+        string.Empty,
+        new(StringSanitizer: SanitizeFilePath));
 
     public static CliOptionContainer CliDelimiter => new(["--cli-delimiter"], typeof(string),
         "Delimiter for separating arrays specified on the CLI (one or more characters) (optional)",
