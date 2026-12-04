@@ -32,7 +32,7 @@ public class Parsable
             throw new InternalException("Internal error: element lengths do not match");
     }
 
-    public readonly TypeData TypeData; // possibly array
+    public readonly TypeData TypeData; // possibly array; after parsing but before sanitization
     public readonly TypeData[] ElementTypeDatas; // not arrays, if more than one then these denote tuple sub-types
     public readonly string UnparsedDefaultValue;
     public readonly string[] UnparsedDefaultElements;
