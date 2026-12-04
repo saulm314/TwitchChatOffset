@@ -7,12 +7,10 @@ namespace TwitchChatOffset.Parsing;
 
 public static class Parser
 {
-    public static object? Parse(string input, Parsable parsable, string? delimiter = null)
+    public static object? Parse(string input, Parsable parsable, string delimiter)
     {
         if (parsable.ElementTypeDatas.Length == 0)
             return ParseElement(input, parsable.TypeData, parsable.UnparsedDefaultValue);
-        if (delimiter == null)
-            throw new InternalException("Internal error: null delimiter passed for array type");
         if (parsable.ElementTypeDatas.Length == 1)
             return ParseArray(input, parsable, delimiter);
         if (parsable.ElementTypeDatas.Length > 8)

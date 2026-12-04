@@ -18,7 +18,6 @@ public static class CliOptionUtils
 
     public static TOptionGroup ParseOptions<TOptionGroup>(this ParseResult parseResult) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
-        // we need to parse the CLI delimiter first, since parsing the other options may rely on knowing the CLI delimiter
         CliOptionContainer cliDelimiterOptionContainer = (CliOptionContainer)OptionGroup<TOptionGroup>.CliDelimiterFieldData!.OptionContainer;
         Option<string> cliDelimiterOption = (Option<string>)cliDelimiterOptionContainer.Option;
         string cliDelimiter = parseResult.GetValue(cliDelimiterOption)!;
