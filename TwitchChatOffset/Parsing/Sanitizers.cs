@@ -12,6 +12,17 @@ public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
         return Path.GetRelativePath(".", path);
     }
 
+    public static object? ValidateNumNonNegative(object obj)
+    {
+        long num = (long)obj;
+        if (num < 0)
+        {
+            PrintError($"Number {obj} must not be negative", IndentNext);
+            return null;
+        }
+        return num;
+    }
+
     public string? SanitizeString(string str)
     {
         if (rawSanitizers.StringSanitizer == null)

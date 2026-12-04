@@ -10,7 +10,8 @@ public static class Opts
 {
     public static CliOptionContainer Start => new(["--start"], typeof(long),
         "Starting point in seconds before which to dismiss chat messages (optional)",
-        "0");
+        "0",
+        new(ObjectSanitizer: ValidateNumNonNegative));
 
     public static CliOptionContainer End => new(["--end"], typeof(long),
         "Ending point in seconds after which to dismiss chat messages, or any negative number for no ending point (optional)",
