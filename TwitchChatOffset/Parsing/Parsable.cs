@@ -7,7 +7,7 @@ namespace TwitchChatOffset.Parsing;
 
 public class Parsable
 {
-    public Parsable(Type type, string unparsedDefaultValue, params string[] unparsedDefaultElements)
+    public Parsable(Type type, string unparsedDefaultValue, Sanitizers? sanitizers = null, params string[] unparsedDefaultElements)
     {
         TypeData = new(type, TypeDescriptor.GetConverter(type));
         if (!type.IsArray)
@@ -21,10 +21,13 @@ public class Parsable
             ElementTypeDatas = [..type.GenericTypeArguments.Select(elementType => new TypeData(elementType, TypeDescriptor.GetConverter(elementType)))];
         UnparsedDefaultValue = unparsedDefaultValue;
         UnparsedDefaultElements = unparsedDefaultElements;
-        DefaultValue = Parser.ParseElement(unparsedDefaultValue, TypeData, unparsedDefaultValue) ?? throw new InternalException();
+        Sanitizers = sanitizers ?? new(ElementTypeDatas.Length);
+        DefaultValue = Parser.ParseElement(unparsedDefaultValue, TypeData, unparsedDefaultValue, Sanitizers.SanitizeString, Sanitizers.SanitizeObject)
+            ?? throw new InternalException();
         DefaultElements = new object[unparsedDefaultElements.Length];
         for (int i = 0; i < DefaultElements.Length; i++)
-            DefaultElements[i] = Parser.ParseElement(unparsedDefaultElements[i], ElementTypeDatas[i], unparsedDefaultElements[i]) ?? throw new InternalException();
+            DefaultElements[i] = Parser.ParseElement(unparsedDefaultElements[i], ElementTypeDatas[i], unparsedDefaultElements[i],
+                Sanitizers.SanitizeElementString[i], Sanitizers.SanitizeElementObject[i]) ?? throw new InternalException();
     }
 
     public readonly TypeData TypeData; // possibly array
@@ -33,4 +36,5 @@ public class Parsable
     public readonly string[] UnparsedDefaultElements;
     public readonly object DefaultValue;
     public readonly object[] DefaultElements;
+    public readonly Sanitizers Sanitizers;
 }

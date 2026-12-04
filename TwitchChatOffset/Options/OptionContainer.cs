@@ -4,8 +4,8 @@ using System.Linq;
 
 namespace TwitchChatOffset.Options;
 
-public class OptionContainer(string[] aliases, Type type, string unparsedDefaultValue, params string[] unparsedDefaultElements)
-    : Parsable(type, unparsedDefaultValue, unparsedDefaultElements)
+public class OptionContainer(string[] aliases, Type type, string unparsedDefaultValue, Sanitizers? sanitizers, params string[] unparsedDefaultElements)
+    : Parsable(type, unparsedDefaultValue, sanitizers, unparsedDefaultElements)
 {
     public readonly string Slug = aliases[0].TrimStart('-');
     public readonly string[] Aliases = aliases;

@@ -1,4 +1,5 @@
-﻿using System;
+﻿using TwitchChatOffset.Parsing;
+using System;
 using System.CommandLine;
 using System.Text;
 
@@ -6,9 +7,9 @@ namespace TwitchChatOffset.Options;
 
 public class CliOptionContainer : OptionContainer
 {
-    public CliOptionContainer(string[] aliases, Type type, string description, string unparsedDefaultValue, Type? helpEnumType = null,
-        params string[] unparsedDefaultElements)
-        : base(aliases, type, unparsedDefaultValue, unparsedDefaultElements)
+    public CliOptionContainer(string[] aliases, Type type, string description, string unparsedDefaultValue, Sanitizers? sanitizers = null,
+        Type? helpEnumType = null, params string[] unparsedDefaultElements)
+        : base(aliases, type, unparsedDefaultValue, sanitizers, unparsedDefaultElements)
     {
         if (type == typeof(bool))
             Option = new Option<bool>(aliases[0], aliases) { DefaultValueFactory = _ => bool.Parse(unparsedDefaultValue) };

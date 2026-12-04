@@ -10,7 +10,7 @@ public static class Parser
     public static object? Parse(string input, Parsable parsable, string delimiter)
     {
         if (parsable.ElementTypeDatas.Length == 0)
-            return ParseElement(input, parsable.TypeData, parsable.UnparsedDefaultValue);
+            return ParseElement(input, parsable.TypeData, parsable.UnparsedDefaultValue, parsable.Sanitizers.SanitizeString, parsable.Sanitizers.SanitizeObject);
         if (parsable.ElementTypeDatas.Length == 1)
             return ParseArray(input, parsable, delimiter);
         if (parsable.ElementTypeDatas.Length > 8)
@@ -18,22 +18,30 @@ public static class Parser
         return ParseTupleArray(input, parsable, delimiter);
     }
 
-    internal static object? ParseElement(string input, TypeData typeData, string defaultValue)
+    internal static object? ParseElement(string input, TypeData typeData, string defaultValue, Func<string, string?> stringSanitizer,
+        Func<object, object?> objectSanitizer)
     {
         if (input == string.Empty)
             input = defaultValue;
+        string? sanitizedInput = stringSanitizer(input);
+        if (sanitizedInput == null)
+            goto Error;
+        input = sanitizedInput;
+        object? output;
         if (typeData.Type.IsAssignableTo(typeof(Enum)))
             input = input.Replace("-", string.Empty);
         else if (typeData.Type == typeof(Color))
         {
             try
             {
-                return ColorTranslator.FromHtml(input);
+                output = objectSanitizer(ColorTranslator.FromHtml(input));
+                if (output != null)
+                    return output;
+                goto Error;
             }
             catch
             {
-                PrintError($"Cannot parse \"{input}\" into element of type {typeData.Type.FullName}", IndentNext);
-                return null;
+                goto Error;
             }
         }
         // we do not bother with the converter.IsValid(input) call, for two reasons:
@@ -41,38 +49,57 @@ public static class Parser
         // 2. this method just does a try catch anyway, also catching all types of exception
         try
         {
-            return typeData.Converter.ConvertFromString(input);
+            output = objectSanitizer(typeData.Converter.ConvertFromString(input)!);
+            if (output != null)
+                return output;
+            goto Error;
         }
         catch
         {
-            PrintError($"Cannot parse \"{input}\" into element of type {typeData.Type.FullName}", IndentNext);
-            return null;
+            goto Error;
         }
+    Error:
+        PrintError($"Cannot parse \"{input}\" into element of type {typeData.Type.FullName}", IndentNext);
+        return null;
     }
 
-    private static Array? ParseArray(string input, Parsable parsable, string delimiter)
+    private static object? ParseArray(string input, Parsable parsable, string delimiter)
     {
         if (input == string.Empty)
             input = parsable.UnparsedDefaultValue;
+        string? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
+        if (sanitizedInput == null)
+            goto Error;
+        input = sanitizedInput;
+        object? output;
         string[] unparsedArray = input.Split(delimiter);
         Array array = Array.CreateInstance(parsable.ElementTypeDatas[0].Type, unparsedArray.Length);
         for (int i = 0; i < unparsedArray.Length; i++)
         {
-            object? element = ParseElement(unparsedArray[i], parsable.ElementTypeDatas[0], parsable.UnparsedDefaultElements[0]);
+            object? element = ParseElement(unparsedArray[i], parsable.ElementTypeDatas[0], parsable.UnparsedDefaultElements[0],
+                parsable.Sanitizers.SanitizeElementString[0], parsable.Sanitizers.SanitizeElementObject[0]);
             if (element == null)
-            {
-                PrintError($"Cannot parse \"{input}\" into array of type {parsable.TypeData.Type.FullName}", IndentNext);
-                return null;
-            }
+                goto Error;
             array.SetValue(element, i);
         }
-        return array;
+        output = parsable.Sanitizers.SanitizeObject(array);
+        if (output != null)
+            return output;
+        goto Error;
+    Error:
+        PrintError($"Cannot parse \"{input}\" into array of type {parsable.TypeData.Type.FullName}", IndentNext);
+        return null;
     }
 
-    private static Array? ParseTupleArray(string input, Parsable parsable, string delimiter)
+    private static object? ParseTupleArray(string input, Parsable parsable, string delimiter)
     {
         if (input == string.Empty)
             input = parsable.UnparsedDefaultValue;
+        string? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
+        if (sanitizedInput == null)
+            goto Error;
+        input = sanitizedInput;
+        object? output;
         string[] unparsedArray = input.Split(delimiter);
         int tupleLength = parsable.ElementTypeDatas.Length;
         Type[] elementTypes = [..parsable.ElementTypeDatas.Select(typeData => typeData.Type)];
@@ -95,17 +122,21 @@ public static class Parser
                     tupleElements[j] = parsable.UnparsedDefaultElements[j];
                     continue;
                 }
-                object? element = ParseElement(unparsedArray[unparsedIndex], parsable.ElementTypeDatas[j], parsable.UnparsedDefaultElements[j]);
+                object? element = ParseElement(unparsedArray[unparsedIndex], parsable.ElementTypeDatas[j], parsable.UnparsedDefaultElements[j],
+                    parsable.Sanitizers.SanitizeElementString[j], parsable.Sanitizers.SanitizeElementObject[j]);
                 if (element == null)
-                {
-                    PrintError($"Cannot parse \"{input}\" into tuple-array of type {parsable.TypeData.Type.FullName}", IndentNext);
-                    return null;
-                }
+                    goto Error;
                 tupleElements[j] = element;
             }
             object tuple = valueTupleCreateMethod.Invoke(null, tupleElements)!;
             array.SetValue(tuple, i);
         }
-        return array;
+        output = parsable.Sanitizers.SanitizeObject(array);
+        if (output != null)
+            return output;
+        goto Error;
+    Error:
+        PrintError($"Cannot parse \"{input}\" into tuple-array of type {parsable.TypeData.Type.FullName}", IndentNext);
+        return null;
     }
 }
