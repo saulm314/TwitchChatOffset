@@ -27,7 +27,7 @@ public static class PostBuildCommand
         if (Directory.Exists("../help"))
             Directory.Delete("../help", true);
         Directory.CreateDirectory("../help");
-        GenerateHelpMenus(RootCommand.Command);
+        GenerateHelpMenus(TcoCommand.Command);
     }
 
     private static void GenerateHelpMenus(Command command)

@@ -10,10 +10,10 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     public AnchorPoint Position;
 
     [Option(nameof(SubMaxMessages))]
-    public long MaxMessages;
+    public int MaxMessages;
 
     [Option(nameof(SubMaxCharsPerLine))]
-    public long MaxCharsPerLine;
+    public int MaxCharsPerLine;
 
     [Option(nameof(SubWindowOpacity))]
     public byte WindowOpacity;
@@ -22,7 +22,7 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     public Color TextColor;
 
     [Option(nameof(SubFontSize))]
-    public long FontSize;
+    public int FontSize;
 
     [Option(nameof(SubBackgroundEnable))]
     public bool BackgroundEnable;
@@ -31,7 +31,7 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     public bool OutlineDisable;
 
     [Option(nameof(SubColorSeed))]
-    public long ColorSeed;
+    public int ColorSeed;
 
     public SubtitleSectionOptions SectionOptions = new();
 }

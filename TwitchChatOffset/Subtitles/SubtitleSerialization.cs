@@ -3,6 +3,7 @@ using TwitchChatOffset.Json;
 using TwitchChatOffset.Options.Groups;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
 using System.IO;
 using System.IO.Hashing;
@@ -150,9 +151,10 @@ public static class SubtitleSerialization
         return -1;
     }
 
+    [SuppressMessage("Style", "IDE0028:Simplify collection initialization", Justification = "See GlobalSuppressions.cs")]
     private static Line GetLine(Queue<ChatMessage> chatMessages, ChatMessage? nextChatMessage, SubtitleOptions options, Format format)
     {
-        List<Section> sections = [with(chatMessages.Count * 3)];
+        List<Section> sections = new(chatMessages.Count * 3);
         ChatMessage lastChatMessage = default;
         foreach (ChatMessage chatMessage in chatMessages)
         {

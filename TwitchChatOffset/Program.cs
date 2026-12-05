@@ -10,6 +10,6 @@ public class Program
     {
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 
-        return RootCommand.Command.Parse(args).Invoke();
+        return TcoCommand.Command.Parse(args).Invoke();
     }
 }

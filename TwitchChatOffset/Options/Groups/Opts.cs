@@ -31,25 +31,25 @@ public static class Opts
         "[YTT|ASS] Position on the screen for subtitles (optional)",
         "top-left");
 
-    public static CliOptionContainer SubMaxMessages => new(["--sub-max-messages"], typeof(long),
+    public static CliOptionContainer SubMaxMessages => new(["--sub-max-messages"], typeof(int),
         "[YTT|ASS] Maximum number of messages to display at once for subtitles (must be at least 1) (optional)",
         "4",
-        new(ObjectSanitizer: num => Validate((long)num!, num => num >= 1, $"{num} must be at least 1")));
+        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 1, $"{num} must be at least 1")));
 
-    public static CliOptionContainer SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"], typeof(long),
+    public static CliOptionContainer SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"], typeof(int),
         "[YTT|ASS] Maximum number of characters to display in a single subtitle line before it wraps to a New line (optional)",
         "40",
-        new(ObjectSanitizer: num => Validate((long)num!, num => num >= 6, $"{num} must be at least 6")));
+        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 6, $"{num} must be at least 6")));
 
     public static CliOptionContainer SubScale => new(["--sub-scale"], typeof(float),
         "[YTT] YTT subtitle size (e.g. 0, 0.5, 1.5, etc.) (must be at least 0) (YTT only) (optional)",
         "0",
         new(ObjectSanitizer: num => Validate((float)num!, num => num >= 0f, $"{num} must be at least 0")));
 
-    public static CliOptionContainer SubFontSize => new(["--sub-font-size"], typeof(long),
+    public static CliOptionContainer SubFontSize => new(["--sub-font-size"], typeof(int),
         "[ASS] ASS subtitle font size (e.g. 18, 15, 25, etc.) (must be a positive integer) (ASS only) (optional)",
         "18",
-        new(ObjectSanitizer: num => Validate((long)num!, num => num >= 1, $"{num} must be at least 1")));
+        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 1, $"{num} must be at least 1")));
 
     public static CliOptionContainer SubShadow => new(["--sub-shadow"], typeof(Shadow),
         "[YTT] YTT Shadow type (or none) for subtitles (YTT only) (optional)",
@@ -84,7 +84,7 @@ public static class Opts
         "[YTT] Background color for YTT subtitles, (e.g. \"black\", \"#B0B0B0\", etc.) (YTT only) (optional)",
         "black");
 
-    public static CliOptionContainer SubColorSeed => new(["--sub-color-seed"], typeof(long),
+    public static CliOptionContainer SubColorSeed => new(["--sub-color-seed"], typeof(int),
         "[YTT|ASS] Seed for generating deterministic colors for users with no specified color (positive or negative integer) (optional)",
         "0");
 
