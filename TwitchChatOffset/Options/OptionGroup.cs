@@ -59,7 +59,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         TOptionGroup clone = new();
         foreach (FieldData fieldData in FieldDatas)
         {
-            object value = ReadField(fieldData);
+            object? value = ReadField(fieldData);
             clone.WriteField(fieldData, value);
         }
         return clone;
@@ -67,23 +67,23 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
 
     object ICloneable.Clone() => DeepClone();
 
-    public void WriteField(FieldData fieldData, object value)
+    public void WriteField(FieldData fieldData, object? value)
     {
-        object o = this;
+        object? o = this;
         for (int i = 0; i < fieldData.Path.Length - 1; i++)
-            o = fieldData.Path[i].GetValue(o)!;
+            o = fieldData.Path[i].GetValue(o);
         fieldData.Path[^1].SetValue(o, value);
     }
 
-    public object ReadField(FieldData fieldData)
+    public object? ReadField(FieldData fieldData)
     {
-        object o = this;
+        object? o = this;
         foreach (FieldInfo field in fieldData.Path)
-            o = field.GetValue(o)!;
+            o = field.GetValue(o);
         return o;
     }
 
-    public T ReadField<T>(FieldData fieldData) => (T)ReadField(fieldData);
+    public T ReadField<T>(FieldData fieldData) => (T)ReadField(fieldData)!;
 
     private static void SetSpecialFieldData(FieldData fieldData)
     {

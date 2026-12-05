@@ -5,27 +5,29 @@ namespace TwitchChatOffset.Parsing;
 
 public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
 {
-    public static string SanitizeFilePath(string path)
+    public static Wrap<string>? SanitizeFilePath(string path)
     {
         if (path == string.Empty)
-            return string.Empty;
-        return Path.GetRelativePath(".", path);
+            return new(string.Empty);
+        return new(Path.GetRelativePath(".", path));
     }
 
-    public static object? Validate(object obj, Predicate<object> predicate, string error)
+    public static Wrap? Validate<T>(T value, Predicate<T> predicate, string error)
     {
-        if (!predicate(obj))
+        if (!predicate(value))
         {
             PrintError(error, IndentNext);
             return null;
         }
-        return obj;
+        return new(value);
     }
 
-    public string? SanitizeString(string str)
+    public static Wrap? Sanitize<T>(T value, Func<T, object?> sanitizer) => new(sanitizer(value));
+
+    public Wrap<string>? SanitizeString(string str)
     {
         if (rawSanitizers.StringSanitizer == null)
-            return str;
+            return new(str);
         try
         {
             return rawSanitizers.StringSanitizer(str);
@@ -36,22 +38,22 @@ public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
         }
     }
 
-    public Func<string, string?>[] SanitizeElementString
+    public Func<string, Wrap<string>?>[] SanitizeElementString
     {
         get
         {
             if (field != null)
                 return field;
-            static string? BlankSanitize(string str) => str;
-            Func<string, string?>[] sanitizers = new Func<string, string?>[elementCount];
+            static Wrap<string>? BlankSanitize(string str) => new(str);
+            Func<string, Wrap<string>?>[] sanitizers = new Func<string, Wrap<string>?>[elementCount];
             Array.Fill(sanitizers, BlankSanitize);
             for (int i = 0; i < rawSanitizers.StringElementSanitizers?.Length; i++)
             {
-                Func<string, string?>? sanitizer = rawSanitizers.StringElementSanitizers[i];
+                Func<string, Wrap<string>?>? sanitizer = rawSanitizers.StringElementSanitizers[i];
                 if (sanitizer == null)
                     continue;
                 int staticIndex = i;
-                string? Sanitize(string str)
+                Wrap<string>? Sanitize(string str)
                 {
                     try
                     {
@@ -68,10 +70,10 @@ public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
         }
     }
 
-    public object? SanitizeObject(object obj)
+    public Wrap? SanitizeObject(object? obj)
     {
         if (rawSanitizers.ObjectSanitizer == null)
-            return obj;
+            return new(obj);
         try
         {
             return rawSanitizers.ObjectSanitizer(obj);
@@ -82,22 +84,22 @@ public class Sanitizers(int elementCount, RawSanitizers rawSanitizers)
         }
     }
 
-    public Func<object, object?>[] SanitizeElementObject
+    public Func<object?, Wrap?>[] SanitizeElementObject
     {
         get
         {
             if (field != null)
                 return field;
-            static object? BlankSanitize(object obj) => obj;
-            Func<object, object?>[] sanitizers = new Func<object, object?>[elementCount];
+            static Wrap? BlankSanitize(object? obj) => new(obj);
+            Func<object?, Wrap?>[] sanitizers = new Func<object?, Wrap?>[elementCount];
             Array.Fill(sanitizers, BlankSanitize);
             for (int i = 0; i < rawSanitizers.ObjectElementSanitizers?.Length; i++)
             {
-                Func<object, object?>? sanitizer = rawSanitizers.ObjectElementSanitizers[i];
+                Func<object?, Wrap?>? sanitizer = rawSanitizers.ObjectElementSanitizers[i];
                 if (sanitizer == null)
                     continue;
                 int staticIndex = i;
-                object? Sanitize(object obj)
+                Wrap? Sanitize(object? obj)
                 {
                     try
                     {

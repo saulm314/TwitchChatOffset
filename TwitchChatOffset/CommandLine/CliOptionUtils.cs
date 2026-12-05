@@ -26,14 +26,14 @@ public static class CliOptionUtils
         {
             CliOptionContainer optionContainer = (CliOptionContainer)fieldData.OptionContainer;
             string rawValue = optionContainer.GetRawValue(parseResult);
-            object? value = Parser.Parse(rawValue, optionContainer, cliDelimiter);
-            if (value == null)
+            Wrap? parsed = Parser.Parse(rawValue, optionContainer, cliDelimiter);
+            if (parsed == null)
             {
                 PrintError($"for option \"{optionContainer.Slug}\"", IndentNext);
                 parseResult.CommandResult.Command.Parse("--help").Invoke();
                 Environment.Exit(1);
             }
-            options.WriteField(fieldData, value);
+            options.WriteField(fieldData, parsed.Value.Value);
         }
         return options;
     }

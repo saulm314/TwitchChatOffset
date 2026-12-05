@@ -1,5 +1,4 @@
 ﻿using static TwitchChatOffset.Options.Groups.Opts;
-using TwitchChatOffset.Subtitles;
 using System.Drawing;
 using YTSubConverter.Shared;
 

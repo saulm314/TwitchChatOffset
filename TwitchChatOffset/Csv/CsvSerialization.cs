@@ -106,15 +106,14 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         Plicits[fieldDataIndex] = CsvPlicit.Column;
         if (field == string.Empty)
             return;
-        object defaultValue = fieldData.OptionContainer.DefaultValue;
-        object? value = Parser.Parse(field, fieldData.OptionContainer, arrayDelimiter);
-        if (value == null)
+        Wrap? parsed = Parser.Parse(field, fieldData.OptionContainer, arrayDelimiter);
+        if (parsed == null)
         {
             PrintError($"at row {lineNumber}, column \"{headerInfo.Headers[headerIndex]}\"", IndentNext);
             PrintWarning("Treating as an empty field...");
             return;
         }
         Plicits[fieldDataIndex] = CsvPlicit.Value;
-        data.WriteField(fieldData, value);
+        data.WriteField(fieldData, parsed.Value.Value);
     }
 }

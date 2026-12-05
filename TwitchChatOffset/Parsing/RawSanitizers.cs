@@ -2,5 +2,5 @@
 
 namespace TwitchChatOffset.Parsing;
 
-public readonly record struct RawSanitizers(Func<string, string?>? StringSanitizer = null, Func<string, string?>?[]? StringElementSanitizers = null,
-    Func<object, object?>? ObjectSanitizer = null, Func<object, object?>?[]? ObjectElementSanitizers = null);
+public readonly record struct RawSanitizers(Func<string, Wrap<string>?>? StringSanitizer = null, Func<string, Wrap<string>?>?[]? StringElementSanitizers = null,
+    Func<object?, Wrap?>? ObjectSanitizer = null, Func<object?, Wrap?>?[]? ObjectElementSanitizers = null);

@@ -7,7 +7,7 @@ namespace TwitchChatOffset.Parsing;
 
 public static class Parser
 {
-    public static object? Parse(string input, Parsable parsable, string delimiter)
+    public static Wrap? Parse(string input, Parsable parsable, string delimiter)
     {
         if (parsable.ElementTypeDatas.Length == 0)
             return ParseElement(input, parsable.TypeData, parsable.UnparsedDefaultValue, parsable.Sanitizers.SanitizeString, parsable.Sanitizers.SanitizeObject);
@@ -18,16 +18,16 @@ public static class Parser
         return ParseTupleArray(input, parsable, delimiter);
     }
 
-    internal static object? ParseElement(string input, TypeData typeData, string defaultValue, Func<string, string?> stringSanitizer,
-        Func<object, object?> objectSanitizer)
+    internal static Wrap? ParseElement(string input, TypeData typeData, string defaultValue, Func<string, Wrap<string>?> stringSanitizer,
+        Func<object?, Wrap?> objectSanitizer)
     {
         if (input == string.Empty)
             input = defaultValue;
-        string? sanitizedInput = stringSanitizer(input);
+        Wrap<string>? sanitizedInput = stringSanitizer(input);
         if (sanitizedInput == null)
             goto Error;
-        input = sanitizedInput;
-        object? output;
+        input = sanitizedInput.Value.Value;
+        Wrap? output;
         if (typeData.Type.IsAssignableTo(typeof(Enum)))
             input = input.Replace("-", string.Empty);
         else if (typeData.Type == typeof(Color))
@@ -49,7 +49,7 @@ public static class Parser
         // 2. this method just does a try catch anyway, also catching all types of exception
         try
         {
-            output = objectSanitizer(typeData.Converter.ConvertFromString(input)!);
+            output = objectSanitizer(typeData.Converter.ConvertFromString(input));
             if (output != null)
                 return output;
             goto Error;
@@ -63,24 +63,24 @@ public static class Parser
         return null;
     }
 
-    private static object? ParseArray(string input, Parsable parsable, string delimiter)
+    private static Wrap? ParseArray(string input, Parsable parsable, string delimiter)
     {
         if (input == string.Empty)
             input = parsable.UnparsedDefaultValue;
-        string? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
+        Wrap<string>? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
         if (sanitizedInput == null)
             goto Error;
-        input = sanitizedInput;
-        object? output;
+        input = sanitizedInput.Value.Value;
+        Wrap? output;
         string[] unparsedArray = input.Split(delimiter);
         Array array = Array.CreateInstance(parsable.ElementTypeDatas[0].Type, unparsedArray.Length);
         for (int i = 0; i < unparsedArray.Length; i++)
         {
-            object? element = ParseElement(unparsedArray[i], parsable.ElementTypeDatas[0], parsable.UnparsedDefaultElements[0],
+            Wrap? element = ParseElement(unparsedArray[i], parsable.ElementTypeDatas[0], parsable.UnparsedDefaultElements[0],
                 parsable.Sanitizers.SanitizeElementString[0], parsable.Sanitizers.SanitizeElementObject[0]);
             if (element == null)
                 goto Error;
-            array.SetValue(element, i);
+            array.SetValue(element.Value.Value, i);
         }
         output = parsable.Sanitizers.SanitizeObject(array);
         if (output != null)
@@ -91,15 +91,15 @@ public static class Parser
         return null;
     }
 
-    private static object? ParseTupleArray(string input, Parsable parsable, string delimiter)
+    private static Wrap? ParseTupleArray(string input, Parsable parsable, string delimiter)
     {
         if (input == string.Empty)
             input = parsable.UnparsedDefaultValue;
-        string? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
+        Wrap<string>? sanitizedInput = parsable.Sanitizers.SanitizeString(input);
         if (sanitizedInput == null)
             goto Error;
-        input = sanitizedInput;
-        object? output;
+        input = sanitizedInput.Value.Value;
+        Wrap? output;
         string[] unparsedArray = input.Split(delimiter);
         int tupleLength = parsable.ElementTypeDatas.Length;
         Type[] elementTypes = [..parsable.ElementTypeDatas.Select(typeData => typeData.Type)];
@@ -113,7 +113,7 @@ public static class Parser
         Array array = Array.CreateInstance(tupleType, (unparsedArray.Length - 1) / tupleLength + 1);
         for (int i = 0; i < array.Length; i++)
         {
-            object[] tupleElements = new object[tupleLength];
+            object?[] tupleElements = new object?[tupleLength];
             for (int j = 0; j < tupleLength; j++)
             {
                 int unparsedIndex = tupleLength * i + j;
@@ -122,11 +122,11 @@ public static class Parser
                     tupleElements[j] = parsable.UnparsedDefaultElements[j];
                     continue;
                 }
-                object? element = ParseElement(unparsedArray[unparsedIndex], parsable.ElementTypeDatas[j], parsable.UnparsedDefaultElements[j],
+                Wrap? element = ParseElement(unparsedArray[unparsedIndex], parsable.ElementTypeDatas[j], parsable.UnparsedDefaultElements[j],
                     parsable.Sanitizers.SanitizeElementString[j], parsable.Sanitizers.SanitizeElementObject[j]);
                 if (element == null)
                     goto Error;
-                tupleElements[j] = element;
+                tupleElements[j] = element.Value.Value;
             }
             object tuple = valueTupleCreateMethod.Invoke(null, tupleElements)!;
             array.SetValue(tuple, i);

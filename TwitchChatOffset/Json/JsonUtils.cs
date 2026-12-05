@@ -1,5 +1,4 @@
 ﻿// MIT License: https://gist.github.com/saulm314/91f0d83ce1a931b5086169e17b6e4eb0
-// Wrap: https://gist.github.com/saulm314/bf4c6cd9e4a9b045b52ad123a80a5c39
 
 using System;
 using System.Globalization;

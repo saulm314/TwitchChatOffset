@@ -22,12 +22,12 @@ public class Parsable
         UnparsedDefaultValue = unparsedDefaultValue;
         UnparsedDefaultElements = unparsedDefaultElements;
         Sanitizers = new(ElementTypeDatas.Length, rawSanitizers ?? new());
-        DefaultValue = Parser.ParseElement(unparsedDefaultValue, TypeData, unparsedDefaultValue, Sanitizers.SanitizeString, Sanitizers.SanitizeObject)
-            ?? throw new InternalException();
-        DefaultElements = new object[unparsedDefaultElements.Length];
+        DefaultValue = (Parser.ParseElement(unparsedDefaultValue, TypeData, unparsedDefaultValue, Sanitizers.SanitizeString, Sanitizers.SanitizeObject)
+            ?? throw new InternalException()).Value;
+        DefaultElements = new object?[unparsedDefaultElements.Length];
         for (int i = 0; i < DefaultElements.Length; i++)
-            DefaultElements[i] = Parser.ParseElement(unparsedDefaultElements[i], ElementTypeDatas[i], unparsedDefaultElements[i],
-                Sanitizers.SanitizeElementString[i], Sanitizers.SanitizeElementObject[i]) ?? throw new InternalException();
+            DefaultElements[i] = (Parser.ParseElement(unparsedDefaultElements[i], ElementTypeDatas[i], unparsedDefaultElements[i],
+                Sanitizers.SanitizeElementString[i], Sanitizers.SanitizeElementObject[i]) ?? throw new InternalException()).Value;
         if (UnparsedDefaultElements.Length != ElementTypeDatas.Length || DefaultElements.Length != ElementTypeDatas.Length)
             throw new InternalException("Internal error: element lengths do not match");
     }
@@ -36,7 +36,7 @@ public class Parsable
     public readonly TypeData[] ElementTypeDatas; // not arrays, if more than one then these denote tuple sub-types
     public readonly string UnparsedDefaultValue;
     public readonly string[] UnparsedDefaultElements;
-    public readonly object DefaultValue;
-    public readonly object[] DefaultElements;
+    public readonly object? DefaultValue;
+    public readonly object?[] DefaultElements;
     public readonly Sanitizers Sanitizers;
 }
