@@ -11,29 +11,29 @@ public static class CliOptionUtils
     {
         foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
         {
-            CliOptionContainer optionContainer = (CliOptionContainer)fieldData.OptionContainer;
+            ICliOptionContainer optionContainer = (ICliOptionContainer)fieldData.OptionContainer;
             command.Add(optionContainer.Option);
         }
     }
 
     public static TOptionGroup ParseOptions<TOptionGroup>(this ParseResult parseResult) where TOptionGroup : OptionGroup<TOptionGroup>, new()
     {
-        CliOptionContainer cliDelimiterOptionContainer = (CliOptionContainer)OptionGroup<TOptionGroup>.CliDelimiterFieldData!.OptionContainer;
+        ICliOptionContainer cliDelimiterOptionContainer = (ICliOptionContainer)OptionGroup<TOptionGroup>.CliDelimiterFieldData!.OptionContainer;
         Option<string> cliDelimiterOption = (Option<string>)cliDelimiterOptionContainer.Option;
         string cliDelimiter = parseResult.GetValue(cliDelimiterOption)!;
         TOptionGroup options = new();
         foreach (FieldData fieldData in OptionGroup<TOptionGroup>.FieldDatas)
         {
-            CliOptionContainer optionContainer = (CliOptionContainer)fieldData.OptionContainer;
+            ICliOptionContainer optionContainer = (ICliOptionContainer)fieldData.OptionContainer;
             string rawValue = optionContainer.GetRawValue(parseResult);
-            Wrap? parsed = Parser.Parse(rawValue, optionContainer, cliDelimiter);
+            IBox? parsed = Parser.Parse(rawValue, optionContainer, cliDelimiter);
             if (parsed == null)
             {
                 PrintError($"for option \"{optionContainer.Slug}\"", IndentNext);
                 parseResult.CommandResult.Command.Parse("--help").Invoke();
                 Environment.Exit(1);
             }
-            options.WriteField(fieldData, parsed.Value.Value);
+            options.WriteField(fieldData, parsed.Value);
         }
         return options;
     }

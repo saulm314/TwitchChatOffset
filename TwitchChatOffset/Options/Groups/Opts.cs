@@ -1,151 +1,170 @@
-﻿using static TwitchChatOffset.Parsing.Sanitizers;
-using TwitchChatOffset.CommandLine;
+﻿using TwitchChatOffset.CommandLine;
 using TwitchChatOffset.ConsoleUtils;
+using TwitchChatOffset.Parsing;
 using TwitchChatOffset.Subtitles;
+using System;
 using System.Drawing;
+using System.IO;
 using YTSubConverter.Shared;
 
 namespace TwitchChatOffset.Options.Groups;
 
 public static class Opts
 {
-    public static CliOptionContainer Start => new(["--start"], typeof(long),
+    public static CliOptionContainer<long> Start => new(["--start"],
         "Starting point in seconds before which to dismiss chat messages (optional)",
         "0",
-        new(ObjectSanitizer: num => Validate((long)num!, num => num >= 0, $"{num} must be at least 0")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 0, $"{num} must be at least 0 "))));
 
-    public static CliOptionContainer End => new(["--end"], typeof(long),
+    public static CliOptionContainer<long> End => new(["--end"],
         "Ending point in seconds after which to dismiss chat messages, or any negative number for no ending point (optional)",
         "-1");
 
-    public static CliOptionContainer Delay => new(["--delay"], typeof(long),
+    public static CliOptionContainer<long> Delay => new(["--delay"],
         "Delay in seconds to apply to all messages after cutting out unneeded messages (optional)",
         "0",
-        new(ObjectSanitizer: num => Validate((long)num!, num => num >= 0, $"{num} must be at least 0")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 0, $"{num} must be at least 0"))));
 
-    public static CliOptionContainer Format => new(["--format", "--formatting", "-f"], typeof(Format),
+    public static CliOptionContainer<Format> Format => new(["--format", "--formatting", "-f"],
         "Format for the output file (optional)",
         "json");
 
-    public static CliOptionContainer SubPosition => new(["--sub-position"], typeof(AnchorPoint),
+    public static CliOptionContainer<AnchorPoint> SubPosition => new(["--sub-position"],
         "[YTT|ASS] Position on the screen for subtitles (optional)",
         "top-left");
 
-    public static CliOptionContainer SubMaxMessages => new(["--sub-max-messages"], typeof(int),
+    public static CliOptionContainer<int> SubMaxMessages => new(["--sub-max-messages"],
         "[YTT|ASS] Maximum number of messages to display at once for subtitles (must be at least 1) (optional)",
         "4",
-        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 1, $"{num} must be at least 1")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))));
 
-    public static CliOptionContainer SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"], typeof(int),
+    public static CliOptionContainer<int> SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"],
         "[YTT|ASS] Maximum number of characters to display in a single subtitle line before it wraps to a New line (optional)",
         "40",
-        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 6, $"{num} must be at least 6")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 6, $"{num} must be at least 6"))));
 
-    public static CliOptionContainer SubScale => new(["--sub-scale"], typeof(float),
+    public static CliOptionContainer<float> SubScale => new(["--sub-scale"],
         "[YTT] YTT subtitle size (e.g. 0, 0.5, 1.5, etc.) (must be at least 0) (YTT only) (optional)",
         "0",
-        new(ObjectSanitizer: num => Validate((float)num!, num => num >= 0f, $"{num} must be at least 0")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 0f, $"{num} must be at least 0"))));
 
-    public static CliOptionContainer SubFontSize => new(["--sub-font-size"], typeof(int),
+    public static CliOptionContainer<int> SubFontSize => new(["--sub-font-size"],
         "[ASS] ASS subtitle font size (e.g. 18, 15, 25, etc.) (must be a positive integer) (ASS only) (optional)",
         "18",
-        new(ObjectSanitizer: num => Validate((int)num!, num => num >= 1, $"{num} must be at least 1")));
+        new(PostSanitizer: new(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))));
 
-    public static CliOptionContainer SubShadow => new(["--sub-shadow"], typeof(Shadow),
+    public static CliOptionContainer<Shadow, ShadowType?> SubShadow => new(["--sub-shadow"],
         "[YTT] YTT Shadow type (or none) for subtitles (YTT only) (optional)",
         "glow",
-        new(ObjectSanitizer: shadow => Sanitize((Shadow)shadow!, shadow => shadow.Convert())));
+        new(PostSanitizer: new(shadow => new(shadow.Convert()))));
 
-    public static CliOptionContainer SubOutlineDisable => new(["--sub-outline-disable"], typeof(bool),
+    public static CliOptionContainer<bool> SubOutlineDisable => new(["--sub-outline-disable"],
         "[ASS] Disable outline for ASS subtitles (ASS only) (optional)",
         "false");
 
-    public static CliOptionContainer SubWindowOpacity => new(["--sub-window-opacity"], typeof(byte),
+    public static CliOptionContainer<byte> SubWindowOpacity => new(["--sub-window-opacity"],
         "[YTT|ASS] Window opacity for subtitles (the text box containing the subtitles), ranging from 0 (fully transparent) to 255 (fully opaque) (optional)",
         "0");
 
-    public static CliOptionContainer SubBackgroundOpacity => new(["--sub-background-opacity", "--sub-bg-opacity"], typeof(byte),
+    public static CliOptionContainer<byte> SubBackgroundOpacity => new(["--sub-background-opacity", "--sub-bg-opacity"],
         "[YTT] Background opacity for YTT subtitles (the text only, not the entire text box), ranging from 0 (fully transparent) to 254 (fully opaque) (YTT only) (optional)",
         "0");
 
-    public static CliOptionContainer SubBackgroundEnable => new(["--sub-background-enable", "--sub-bg-enable"], typeof(bool),
+    public static CliOptionContainer<bool> SubBackgroundEnable => new(["--sub-background-enable", "--sub-bg-enable"],
         "[ASS] Enable black opaque background for ASS subtitles (the text only, not the entire text box, overrides sub-window-opacity to 0) (ASS only) (optional)",
         "false");
 
-    public static CliOptionContainer SubTextColor => new(["--sub-text-color"], typeof(Color),
+    public static CliOptionContainer<Color> SubTextColor => new(["--sub-text-color"],
         "[YTT|ASS] Text color for subtitles, (e.g. \"white\", \"#B0B0B0\", etc.) (optional)",
         "white");
 
-    public static CliOptionContainer SubShadowColor => new(["--sub-shadow-color"], typeof(Color),
+    public static CliOptionContainer<Color> SubShadowColor => new(["--sub-shadow-color"],
         "[YTT|ASS] Shadow color for subtitles, (e.g. \"black\", \"#B0B0B0\", etc.) (optional)",
         "black");
 
-    public static CliOptionContainer SubBackgroundColor => new(["--sub-background-color", "--sub-bg-color"], typeof(Color),
+    public static CliOptionContainer<Color> SubBackgroundColor => new(["--sub-background-color", "--sub-bg-color"],
         "[YTT] Background color for YTT subtitles, (e.g. \"black\", \"#B0B0B0\", etc.) (YTT only) (optional)",
         "black");
 
-    public static CliOptionContainer SubColorSeed => new(["--sub-color-seed"], typeof(int),
+    public static CliOptionContainer<int> SubColorSeed => new(["--sub-color-seed"],
         "[YTT|ASS] Seed for generating deterministic colors for users with no specified color (positive or negative integer) (optional)",
         "0");
 
-    public static CliOptionContainer InputFile => new(["--input-file"], typeof(string),
+    public static CliOptionContainer<string> InputFile => new(["--input-file"],
         "Input file (optional)",
         string.Empty,
-        new(StringSanitizer: SanitizeFilePath));
+        new(PreSanitizer: new(SanitizeFilePath)));
 
-    public static CliOptionContainer InputDir => new(["--input-directory", "--input-dir", "--input", "-i"], typeof(string),
+    public static CliOptionContainer<string> InputDir => new(["--input-directory", "--input-dir", "--input", "-i"],
         "Input directory (optional)",
         ".",
-        new(StringSanitizer: SanitizeFilePath));
+        new(PreSanitizer: new(SanitizeFilePath)));
 
-    public static CliOptionContainer OutputFile => new(["--output-file"], typeof(string),
+    public static CliOptionContainer<string> OutputFile => new(["--output-file"],
         "Output file (optional)",
         string.Empty,
-        new(StringSanitizer: SanitizeFilePath));
+        new(PreSanitizer: new(SanitizeFilePath)));
 
-    public static CliOptionContainer OutputDir => new(["--output-directory", "--output-dir", "--output", "-o"], typeof(string),
+    public static CliOptionContainer<string> OutputDir => new(["--output-directory", "--output-dir", "--output", "-o"],
         "Output directory (will create if doesn't exist) (optional)",
         ".",
-        new(StringSanitizer: SanitizeFilePath));
+        new(PreSanitizer: new(SanitizeFilePath)));
 
-    public static CliOptionContainer Suffix => new(["--suffix"], typeof(string),
+    public static CliOptionContainer<string> Suffix => new(["--suffix"],
         "Suffix override for output file, e.g. \".json\", \".ytt\", \"-transformed.json\", etc., or \"/auto\" for no suffix override (optional)",
         "/auto");
 
-    public static CliOptionContainer Quiet => new(["--quiet", "-q"], typeof(bool),
+    public static CliOptionContainer<bool> Quiet => new(["--quiet", "-q"],
         "Do not print a message for intermediate steps such as individual files being written (optional)",
         "false");
 
-    public static CliOptionContainer Suppress => new(["--suppress", "-Q"], typeof(bool),
+    public static CliOptionContainer<bool> Suppress => new(["--suppress", "-Q"],
         "Suppress warnings and errors (except essential) (optional)",
         "false");
 
-    public static CliOptionContainer SearchPattern => new(["--search-pattern", "--pattern"], typeof(string),
+    public static CliOptionContainer<string> SearchPattern => new(["--search-pattern", "--pattern"],
         "Filter which files to transform by name; may contain wildcards '*' (zero or more characters) and '?' (exactly one character) (optional)",
         "*.json");
 
-    public static CliOptionContainer Response => new(["--response"], typeof(CliResponse),
+    public static CliOptionContainer<CliResponse> Response => new(["--response"],
         "Set automatic response to any prompts (optional)",
         "manual");
 
-    public static CliOptionContainer MultiResponse => new(["--response"], typeof(CliMultiResponse),
+    public static CliOptionContainer<CliMultiResponse> MultiResponse => new(["--response"],
         "Set automatic response to any prompts (optional)",
         "manual");
 
-    public static CliOptionContainer CsvPath => new(["--csv-path", "--csv"], typeof(string),
+    public static CliOptionContainer<string> CsvPath => new(["--csv-path", "--csv"],
         "CSV path to specify options for multiple outputs per input (optional)",
         string.Empty,
-        new(StringSanitizer: SanitizeFilePath));
+        new(PreSanitizer: new(SanitizeFilePath)));
 
-    public static CliOptionContainer CliDelimiter => new(["--cli-delimiter"], typeof(string),
+    public static CliOptionContainer<string> CliDelimiter => new(["--cli-delimiter"],
         "Delimiter for separating arrays specified on the CLI (one or more characters) (optional)",
         ",");
 
-    public static CliOptionContainer CsvArrayDelimiter => new(["--csv-array-delimiter"], typeof(string),
+    public static CliOptionContainer<string> CsvArrayDelimiter => new(["--csv-array-delimiter"],
         "Delimiter for separating any array specified within a CSV field (one or more characters) (optional)",
         ";");
 
-    public static CliOptionContainer CsvFieldDelimiter => new(["--csv-field-delimiter"], typeof(char),
+    public static CliOptionContainer<char> CsvFieldDelimiter => new(["--csv-field-delimiter"],
         "CSV field delimiter (exactly one character) (optional)",
         ",");
+
+    private static Wrap<T>? Validate<T>(T value, Predicate<T> predicate, string error)
+    {
+        if (!predicate(value))
+        {
+            PrintError(error, IndentNext);
+            return null;
+        }
+        return new(value);
+    }
+
+    private static Wrap<string>? SanitizeFilePath(string path)
+    {
+        if (path == string.Empty)
+            return new(string.Empty);
+        return new(Path.GetRelativePath(".", path));
+    }
 }

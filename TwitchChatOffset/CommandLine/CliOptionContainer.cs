@@ -1,33 +1,38 @@
-﻿using TwitchChatOffset.Parsing;
+﻿using TwitchChatOffset.Options;
+using TwitchChatOffset.Parsing;
 using System;
 using System.CommandLine;
 using System.Text;
-using TwitchChatOffset.Options;
 
 namespace TwitchChatOffset.CommandLine;
 
-public class CliOptionContainer : OptionContainer
+public class CliOptionContainer<T>(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<T, T>? sanitizerFactory = null,
+    params string[] unparsedDefaultElements)
+    : CliOptionContainer<T, T>(aliases, description, unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements);
+
+public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized, T>, ICliOptionContainer
 {
-    public CliOptionContainer(string[] aliases, Type type, string description, string unparsedDefaultValue, RawSanitizers? sanitizers = null,
-        Type? helpEnumType = null, params string[] unparsedDefaultElements)
-        : base(aliases, type, unparsedDefaultValue, sanitizers, unparsedDefaultElements)
+    public CliOptionContainer(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null,
+        params string[] unparsedDefaultElements)
+        : base(aliases, unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements)
     {
-        if (type == typeof(bool))
+        if (typeof(TUnsanitized) == typeof(bool))
             Option = new Option<bool>(aliases[0], aliases) { DefaultValueFactory = _ => bool.Parse(unparsedDefaultValue) };
         else
             Option = new Option<string>(aliases[0], aliases) { DefaultValueFactory = _ => unparsedDefaultValue };
         Option.Description = description;
-        if (helpEnumType != null)
-            Option.HelpName = GetEnumHelpName(helpEnumType);
-        else if (type.IsAssignableTo(typeof(Enum)) || (ElementTypeDatas.Length > 0 && ElementTypeDatas[0].Type.IsAssignableTo(typeof(Enum))))
-            Option.HelpName = GetEnumHelpName(type);
+        bool enumHelpName =
+            typeof(TUnsanitized).IsAssignableTo(typeof(Enum)) ||
+            (UnsanitizedElementTypeDatas.Length > 0 && UnsanitizedElementTypeDatas[0].Type.IsAssignableTo(typeof(Enum)));
+        if (enumHelpName)
+            Option.HelpName = GetEnumHelpName(typeof(TUnsanitized));
     }
 
-    public readonly Option Option;
+    public Option Option { get; }
 
     public string GetRawValue(ParseResult parseResult)
     {
-        if (TypeData.Type == typeof(bool))
+        if (typeof(TUnsanitized) == typeof(bool))
             return parseResult.GetValue((Option<bool>)Option).ToString();
         return parseResult.GetValue((Option<string>)Option)!;
     }

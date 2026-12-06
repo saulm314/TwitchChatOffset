@@ -106,7 +106,7 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
         Plicits[fieldDataIndex] = CsvPlicit.Column;
         if (field == string.Empty)
             return;
-        Wrap? parsed = Parser.Parse(field, fieldData.OptionContainer, arrayDelimiter);
+        IBox? parsed = Parser.Parse(field, fieldData.OptionContainer, arrayDelimiter);
         if (parsed == null)
         {
             PrintError($"at row {lineNumber}, column \"{headerInfo.Headers[headerIndex]}\"", IndentNext);
@@ -114,6 +114,6 @@ public static class CsvSerialization<TOptionGroup> where TOptionGroup : OptionGr
             return;
         }
         Plicits[fieldDataIndex] = CsvPlicit.Value;
-        data.WriteField(fieldData, parsed.Value.Value);
+        data.WriteField(fieldData, parsed.Value);
     }
 }
