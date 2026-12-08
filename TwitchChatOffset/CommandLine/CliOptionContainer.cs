@@ -7,13 +7,13 @@ using System.Text;
 namespace TwitchChatOffset.CommandLine;
 
 public class CliOptionContainer<T>(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<T, T>? sanitizerFactory = null,
-    params string[] unparsedDefaultElements)
-    : CliOptionContainer<T, T>(aliases, description, unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements);
+    string? helpName = null, params string[] unparsedDefaultElements)
+    : CliOptionContainer<T, T>(aliases, description, unparsedDefaultValue, sanitizerFactory, helpName, unparsedDefaultElements);
 
 public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized, T>, ICliOptionContainer
 {
     public CliOptionContainer(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null,
-        params string[] unparsedDefaultElements)
+        string? helpName = null, params string[] unparsedDefaultElements)
         : base(aliases, unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements)
     {
         if (typeof(TUnsanitized) == typeof(bool))
@@ -21,11 +21,16 @@ public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized,
         else
             Option = new Option<string>(aliases[0], aliases) { DefaultValueFactory = _ => unparsedDefaultValue };
         Option.Description = description;
-        bool enumHelpName =
-            typeof(TUnsanitized).IsAssignableTo(typeof(Enum)) ||
-            (UnsanitizedElementTypeDatas.Length > 0 && UnsanitizedElementTypeDatas[0].Type.IsAssignableTo(typeof(Enum)));
-        if (enumHelpName)
-            Option.HelpName = GetEnumHelpName(typeof(TUnsanitized));
+        if (helpName == null)
+        {
+            bool enumHelpName =
+                typeof(TUnsanitized).IsAssignableTo(typeof(Enum)) ||
+                (UnsanitizedElementTypeDatas.Length > 0 && UnsanitizedElementTypeDatas[0].Type.IsAssignableTo(typeof(Enum)));
+            if (enumHelpName)
+                Option.HelpName = GetEnumHelpName(typeof(TUnsanitized));
+        }
+        else
+            Option.HelpName = helpName;
     }
 
     public Option Option { get; }
@@ -37,7 +42,7 @@ public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized,
         return parseResult.GetValue((Option<string>)Option)!;
     }
 
-    private static string GetEnumHelpName(Type enumType)
+    public static string GetEnumHelpName(Type enumType)
     {
         StringBuilder builder = new();
         string[] enumNames = Enum.GetNames(enumType);
