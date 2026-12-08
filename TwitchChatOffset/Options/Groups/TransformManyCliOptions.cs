@@ -6,6 +6,12 @@ public record TransformManyCliOptions : OptionGroup<TransformManyCliOptions>
 {
     public TransformManyCommonOptions CommonOptions = new();
 
+    [Option(nameof(Opts.CliDelimiter))]
+    public string CliDelimiter = null!;
+
+    [Option(nameof(Opts.CsvFieldDelimiter))]
+    public char CsvFieldDelimiter;
+
     [Option(nameof(Opts.Quiet))]
     public bool Quiet;
 
@@ -14,10 +20,4 @@ public record TransformManyCliOptions : OptionGroup<TransformManyCliOptions>
 
     [Option(nameof(Opts.MultiResponse))]
     public CliMultiResponse Response;
-
-    [Option(nameof(Opts.CliDelimiter))]
-    public string CliDelimiter = null!;
-
-    [Option(nameof(Opts.CsvFieldDelimiter))]
-    public char CsvFieldDelimiter;
 }
