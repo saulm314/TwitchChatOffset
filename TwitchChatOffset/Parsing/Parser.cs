@@ -29,7 +29,11 @@ public static class Parser
         input = sanitizedInput.Value.Value;
         IBox? output;
         if (typeData.Type.IsAssignableTo(typeof(Enum)))
-            input = input.Replace("-", string.Empty);
+        {
+            input = input.Replace("-", string.Empty).Trim().ToLower();
+            if (input.Length > 0 && !char.IsAsciiLetterLower(input[0])) // this ensures that numbers can't get parsed as enums,
+                goto Error;                                             //      which we intentionally do not support
+        }
         else if (typeData.Type == typeof(Color))
         {
             try
