@@ -34,6 +34,9 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
     [Option(nameof(SubColorSeed))]
     public int ColorSeed;
 
+    [Option(nameof(SubDisable))]
+    public bool[] Disable = null!;
+
     [Option(nameof(SubSplit))]
     public (long, TimeStampType, Continuity)[] Split = null!;
 

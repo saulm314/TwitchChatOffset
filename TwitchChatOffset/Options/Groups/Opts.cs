@@ -90,6 +90,14 @@ public static class Opts
         "[YTT|ASS] Seed for generating deterministic colors for users with no specified color (positive or negative integer)",
         "0");
 
+    public static CliOptionContainer<bool[]> SubDisable => new(["--sub-disable"],
+        "[YTT|ASS] Disable subtitles (useful if combined with --sub-split); specify array of true/false values",
+        "false",
+        null,
+        "true|false..",
+        null,
+        "false");
+
     public static CliOptionContainer<(long, TimeStampType, Continuity)[]> SubSplit => new(["--sub-split"],
         "[YTT|ASS] Array of timestamps at which to split subtitles (or negative number to never split), specified as a number then timestamp type ('a' for absolute (default), 'r' for relative) then start type ('c' for continuous (default), 'r' for reset), e.g. \"100,a,r,250,a,c,100,r,c\", e.g. \"100,,,200,,,300\"",
         "-1",
