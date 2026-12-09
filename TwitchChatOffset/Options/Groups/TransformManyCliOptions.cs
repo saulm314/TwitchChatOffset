@@ -12,6 +12,9 @@ public record TransformManyCliOptions : OptionGroup<TransformManyCliOptions>
     [Option(nameof(Opts.CsvFieldDelimiter))]
     public char CsvFieldDelimiter;
 
+    [Option(nameof(Opts.Verbose))]
+    public bool Verbose;
+
     [Option(nameof(Opts.Quiet))]
     public bool Quiet;
 

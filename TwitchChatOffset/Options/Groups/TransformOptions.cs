@@ -11,4 +11,7 @@ public record TransformOptions : OptionGroup<TransformOptions>
 
     [Option(nameof(Opts.CliDelimiter))]
     public string CliDelimiter = null!;
+
+    [Option(nameof(Opts.Verbose))]
+    public bool Verbose;
 }

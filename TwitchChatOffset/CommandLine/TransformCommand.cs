@@ -23,6 +23,11 @@ public static class TransformCommand
         string inputPath = parseResult.GetValue(InputArgument)!;
         string outputPath = parseResult.GetValue(OutputArgument)!;
         TransformOptions options = parseResult.ParseOptions<TransformOptions>();
+        Verbose = options.Verbose;
+        PrintVerbose("CLI Arguments:");
+        PrintVerbose($"{InputArgument.Name}: {inputPath}", IndentNext);
+        PrintVerbose($"{OutputArgument.Name}: {outputPath}", IndentNext);
+        options.PrintVerbose("CLI Options:");
         Response response = ResponseUtils.ValidateInputOutput(ref inputPath, ref outputPath, options.Response);
         if (response == Response.No)
             return;

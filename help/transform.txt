@@ -30,5 +30,6 @@ Options:
   --sub-background-color, --sub-bg-color <sub-background-color>                                                          [YTT] Background color for YTT subtitles, (e.g. "black", "#B0B0B0", etc.) (YTT only) [default: black]
   --response <no|yes|manual>                                                                                             Set automatic response to any prompts [default: manual]
   --cli-delimiter <cli-delimiter>                                                                                        Delimiter for separating arrays specified on the CLI (one or more characters) [default: ,]
+  -v, --verbose                                                                                                          Print extra messages to help debug (requires user input to confirm if 50 or more transforms are done)
   -?, -h, --help                                                                                                         Show help and usage information
 

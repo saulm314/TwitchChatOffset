@@ -1,8 +1,9 @@
 ﻿using static TwitchChatOffset.CommandLine.Arguments;
 using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Csv;
-using TwitchChatOffset.Options.Optimisations;
+using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
+using TwitchChatOffset.Options.Optimisations;
 using System;
 using System.CommandLine;
 using System.IO;
@@ -24,14 +25,19 @@ public static class TransformManyCommand
     {
         string csvPath = parseResult.GetValue(CsvArgument)!;
         TransformManyCliOptions cliOptions = parseResult.ParseOptions<TransformManyCliOptions>();
+        Verbose = cliOptions.Verbose;
         Quiet = cliOptions.Quiet;
         Suppress = cliOptions.Suppress;
+        PrintVerbose("CLI Arguments:");
+        PrintVerbose($"{CsvArgument.Name}: {csvPath}", IndentNext);
+        cliOptions.PrintVerbose("CLI Options:");
 
         PrintLine("Reading CSV data...");
         Indent++;
         TransformManyCommonOptions[] csvOptions =
             [..CsvSerialization<TransformManyCommonOptions>.Deserialize(csvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions)];
         Indent--;
+        csvOptions.PrintVerbose("CSV Options:");
 
         PrintLine("Sorting CSV data...");
         Array.Sort(csvOptions, TransformManyCommonOptionsComparer.Instance);
@@ -39,8 +45,10 @@ public static class TransformManyCommand
         PrintLine("Writing files...");
         Indent++;
         TransformManyData data = new();
+        int i = 0;
         foreach (TransformManyCommonOptions options in csvOptions)
         {
+            options.PrintVerbose($"CSV Option {++i}:", i);
             // detect optimisation based on the previous transform and skip if file can be skipped altogether
             Optimisation optimisation = BulkTransform.GetOptimisation(data.CommonOptions, options);
             if (optimisation >= Optimisation.SameInputFile && data.SkipFile)

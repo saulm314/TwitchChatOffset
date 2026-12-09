@@ -122,6 +122,10 @@ public static class Opts
         "Suffix override for output file, e.g. \".json\", \".ytt\", \"-transformed.json\", etc., or \"/auto\" for no suffix override",
         "/auto");
 
+    public static CliOptionContainer<bool> Verbose => new(["--verbose", "-v"],
+        "Print extra messages to help debug (requires user input to confirm if 50 or more transforms are done)",
+        "false");
+
     public static CliOptionContainer<bool> Quiet => new(["--quiet", "-q"],
         "Do not print a message for intermediate steps such as individual files being written",
         "false");

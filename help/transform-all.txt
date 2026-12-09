@@ -31,6 +31,7 @@ Options:
   --csv-array-delimiter <csv-array-delimiter>                                                                            Delimiter for separating any array specified within a CSV field (one or more characters) [default: ;]
   --cli-delimiter <cli-delimiter>                                                                                        Delimiter for separating arrays specified on the CLI (one or more characters) [default: ,]
   --csv-field-delimiter <csv-field-delimiter>                                                                            CSV field delimiter (exactly one character) [default: ,]
+  -v, --verbose                                                                                                          Print extra messages to help debug (requires user input to confirm if 50 or more transforms are done)
   -q, --quiet                                                                                                            Do not print a message for intermediate steps such as individual files being written
   -Q, --suppress                                                                                                         Suppress warnings and errors (except essential)
   --response <cancel|no|yes|manual>                                                                                      Set automatic response to any prompts [default: manual]

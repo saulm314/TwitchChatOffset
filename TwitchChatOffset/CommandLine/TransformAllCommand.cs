@@ -1,5 +1,6 @@
 ﻿using TwitchChatOffset.ConsoleUtils;
 using TwitchChatOffset.Csv;
+using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using TwitchChatOffset.Options.Optimisations;
 using System;
@@ -23,8 +24,10 @@ public static class TransformAllCommand
     private static void Execute(ParseResult parseResult)
     {
         TransformAllCliOptions cliOptions = parseResult.ParseOptions<TransformAllCliOptions>();
+        Verbose = cliOptions.Verbose;
         Quiet = cliOptions.Quiet;
         Suppress = cliOptions.Suppress;
+        cliOptions.PrintVerbose("CLI Options:");
 
         TransformAllCommonOptions[] csvOptions;
         if (cliOptions.CsvPath != string.Empty)
@@ -33,6 +36,7 @@ public static class TransformAllCommand
             Indent++;
             csvOptions = [..CsvSerialization<TransformAllCommonOptions>.Deserialize(cliOptions.CsvPath, cliOptions.CsvFieldDelimiter, cliOptions.CommonOptions)];
             Indent--;
+            csvOptions.PrintVerbose("CSV Options:");
 
             PrintLine("Sorting CSV data...");
             Array.Sort(csvOptions, TransformAllCommonOptionsComparer.Instance);
@@ -60,11 +64,13 @@ public static class TransformAllCommand
         foreach (InputDirAndPath inputDirAndPath in inputDirAndPaths)
         {
             string inputPath = inputDirAndPath.InputPath;
+            int i = 0;
             foreach (TransformAllCommonOptions options in csvOptions)
             {
                 if (inputDirAndPath.InputDir != options.InputDir)
                     continue;
 
+                options.PrintVerbose($"CSV Option {++i}:", i);
                 // detect optimisation based on the previous transform and skip if file can be skipped altogether
                 Optimisation optimisation = BulkTransform.GetOptimisation(data.InputPath, data.CommonOptions, inputPath, options);
                 if (optimisation >= Optimisation.SameInputFile && data.SkipFile)

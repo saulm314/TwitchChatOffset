@@ -6,9 +6,11 @@ namespace TwitchChatOffset.ConsoleUtils;
 
 public static class ConsoleOutput
 {
+    public static bool Verbose;
+
     // global values (pass force=true to override)
-    public static bool Quiet;
-    public static bool Suppress;
+    public static bool Quiet { get; set => field = !Verbose && value; }
+    public static bool Suppress { get; set => field = !Verbose && value; }
 
     // global value (pass non-negative indent to override)
     public static byte Indent;
@@ -19,6 +21,15 @@ public static class ConsoleOutput
     public static void PrintLine(object? message, sbyte indent = -1, bool force = false)
     {
         if (!force && Quiet)
+            return;
+        SetIndent(indent, out byte original);
+        PrintLine_(message);
+        Indent = original;
+    }
+
+    public static void PrintVerbose(object? message, sbyte indent = -1)
+    {
+        if (!Verbose)
             return;
         SetIndent(indent, out byte original);
         PrintLine_(message);
@@ -61,6 +72,15 @@ public static class ConsoleOutput
         Indent = original;
     }
 
+    public static void PrintEnumerableVerbose(IEnumerable enumerable, string? heading = null, sbyte indent = -1)
+    {
+        if (!Verbose)
+            return;
+        SetIndent(indent, out byte original);
+        PrintEnumerable_(enumerable, heading);
+        Indent = original;
+    }
+
     public static void PrintEnumerableWarning(IEnumerable enumerable, string? heading = null, sbyte indent = -1, bool force = false)
     {
         if (!force && Suppress)
@@ -88,9 +108,27 @@ public static class ConsoleOutput
         Indent = original;
     }
 
+    public static void PrintTypeVerbose(Type type, object? obj, string? heading = null, sbyte indent = -1)
+    {
+        if (!Verbose)
+            return;
+        SetIndent(indent, out byte original);
+        PrintType_(type, obj, heading);
+        Indent = original;
+    }
+
     public static void PrintObjectMembers(object obj, string? heading = null, sbyte indent = -1, bool force = false)
     {
         if (!force && Quiet)
+            return;
+        SetIndent(indent, out byte original);
+        PrintObjectMembers_(obj, heading);
+        Indent = original;
+    }
+
+    public static void PrintObjectMembersVerbose(object obj, string? heading = null, sbyte indent = -1)
+    {
+        if (!Verbose)
             return;
         SetIndent(indent, out byte original);
         PrintObjectMembers_(obj, heading);
@@ -162,8 +200,7 @@ public static class ConsoleOutput
         if (heading != null)
             PrintLine_(heading);
         BindingFlags bindingFlags = BindingFlags.FlattenHierarchy | BindingFlags.Public | BindingFlags.NonPublic;
-        bindingFlags = obj != null ? bindingFlags : bindingFlags | BindingFlags.Static;
-        ReadOnlySpan<char> indentStr = IndentStr.AsSpan(0, Indent + 1);
+        bindingFlags = obj != null ? bindingFlags | BindingFlags.Instance : bindingFlags | BindingFlags.Static;
         foreach (FieldInfo field in type.GetFields(bindingFlags))
         {
             if (field.IsStatic)

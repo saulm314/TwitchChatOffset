@@ -1,10 +1,34 @@
 ﻿using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Reflection;
 
 namespace TwitchChatOffset.Options;
+
+public static class OptionGroup
+{
+    public static void PrintVerbose<TOptionGroup>(this IEnumerable<TOptionGroup> optionGroups, object? heading)
+        where TOptionGroup : OptionGroup<TOptionGroup>, new()
+    {
+        if (!Verbose)
+            return;
+        PrintLine(heading);
+        Indent++;
+        int i = 1;
+        foreach (TOptionGroup options in optionGroups)
+        {
+            if (i % 50 == 0)
+            {
+                PrintWarning("Press Enter to continue...");
+                Console.ReadLine();
+            }
+            options.PrintVerbose($"Option {i++}:");
+        }
+        Indent--;
+    }
+}
 
 public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup : OptionGroup<TOptionGroup>, new()
 {
@@ -84,6 +108,43 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
     }
 
     public T ReadField<T>(FieldData fieldData) => (T)ReadField(fieldData)!;
+
+    public void PrintVerbose(object? heading, int i = -1)
+    {
+        if (!Verbose)
+            return;
+        if (i % 50 == 0)
+        {
+            PrintWarning("Press Enter to continue...");
+            Console.ReadLine();
+        }
+        PrintLine(heading);
+        Indent++;
+        foreach (FieldData fieldData in FieldDatas)
+        {
+            string name = fieldData.OptionContainer.Slug;
+            object? value = ReadField(fieldData);
+            if (value is ICollection collection)
+                PrintCollectionVerbose(collection, $"{name}:");
+            else
+                PrintLine($"{name}: {value}");
+        }
+        Indent--;
+    }
+
+    private static void PrintCollectionVerbose(ICollection collection, object? heading)
+    {
+        PrintLine(heading);
+        Indent++;
+        foreach (object? value in collection)
+        {
+            if (value is ICollection innerCollection)
+                PrintCollectionVerbose(innerCollection, $"{value}:");
+            else
+                PrintLine(value);
+        }
+        Indent--;
+    }
 
     private static void SetSpecialFieldData(FieldData fieldData)
     {
