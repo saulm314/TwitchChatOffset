@@ -1,4 +1,5 @@
 ﻿using static TwitchChatOffset.Options.Groups.Opts;
+using TwitchChatOffset.Subtitles;
 using System.Drawing;
 using YTSubConverter.Shared;
 
@@ -32,6 +33,9 @@ public record SubtitleOptions : OptionGroup<SubtitleOptions>
 
     [Option(nameof(SubColorSeed))]
     public int ColorSeed;
+
+    [Option(nameof(SubSplit))]
+    public (long, TimeStampType, Continuity)[] Split = null!;
 
     public SubtitleSectionOptions SectionOptions = new();
 }

@@ -5,31 +5,31 @@ using System.Runtime.CompilerServices;
 
 namespace TwitchChatOffset.Parsing;
 
-public class Parsable<T>(string unparsedDefaultValue, SanitizerFactory<T, T>? sanitizerFactory = null, params string[] unparsedDefaultElements)
-    : Parsable<T, T>(unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements);
+public class Parsable<T>(string unparsedDefaultValue, SanitizerFactory<T, T>? sanitizerFactory = null, string? defaultDelimiter = null,
+    params string[] unparsedDefaultElements)
+    : Parsable<T, T>(unparsedDefaultValue, sanitizerFactory, defaultDelimiter, unparsedDefaultElements);
 
 public class Parsable<TUnsanitized, T> : IParsable
 {
-    public Parsable(string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null, params string[] unparsedDefaultElements)
+    public Parsable(string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null, string? defaultDelimiter = null,
+        params string[] unparsedDefaultElements)
     {
         UnsanitizedTypeData = new(typeof(TUnsanitized), TypeDescriptor.GetConverter(typeof(TUnsanitized)));
-        if (!typeof(TUnsanitized).IsArray)
+        Type? unsanitizedElementType = typeof(TUnsanitized).GetElementType();
+        if (unsanitizedElementType == null)
             UnsanitizedElementTypeDatas = [];
-        else if (!typeof(TUnsanitized).IsAssignableTo(typeof(ITuple)))
-        {
-            Type unsanitizedElementType = typeof(TUnsanitized).GetElementType()!;
+        else if (!unsanitizedElementType.IsAssignableTo(typeof(ITuple)))
             UnsanitizedElementTypeDatas = [new(unsanitizedElementType, TypeDescriptor.GetConverter(unsanitizedElementType))];
-        }
         else
-            UnsanitizedElementTypeDatas = [..typeof(TUnsanitized).GenericTypeArguments.Select(type => new TypeData(type, TypeDescriptor.GetConverter(type)))];
+            UnsanitizedElementTypeDatas = [..unsanitizedElementType.GenericTypeArguments.Select(type => new TypeData(type, TypeDescriptor.GetConverter(type)))];
         if (UnsanitizedElementTypeDatas.Length != unparsedDefaultElements.Length)
             throw new InternalException("Internal error: element lengths do not match");
         Type = typeof(T);
         UnparsedDefaultValue = unparsedDefaultValue;
         UnparsedDefaultElements = unparsedDefaultElements;
+        DefaultDelimiter = defaultDelimiter ?? ",";
         SanitizerContainer = new(sanitizerFactory ?? new(), UnsanitizedElementTypeDatas);
-        DefaultValue = (T)(Parser.ParseElement(unparsedDefaultValue, UnsanitizedTypeData, unparsedDefaultValue, SanitizerContainer.PreSanitizer,
-            SanitizerContainer.PostSanitizer) ?? throw new InternalException()).Value!;
+        DefaultValue = (T)(Parser.Parse(unparsedDefaultValue, this, DefaultDelimiter) ?? throw new InternalException()).Value!;
         DefaultElements = new object?[unparsedDefaultElements.Length];
         for (int i = 0; i < DefaultElements.Length; i++)
             DefaultElements[i] = (Parser.ParseElement(unparsedDefaultElements[i], UnsanitizedElementTypeDatas[i], unparsedDefaultElements[i],
@@ -41,6 +41,7 @@ public class Parsable<TUnsanitized, T> : IParsable
     public Type Type { get; }
     public string UnparsedDefaultValue { get; }
     public string[] UnparsedDefaultElements { get; }
+    public string DefaultDelimiter { get; }
     public T DefaultValue { get; }
     public object?[] DefaultElements { get; }
     public SanitizerContainer<TUnsanitized, T> SanitizerContainer { get; }

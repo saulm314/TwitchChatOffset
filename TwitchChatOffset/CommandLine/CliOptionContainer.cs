@@ -7,14 +7,14 @@ using System.Text;
 namespace TwitchChatOffset.CommandLine;
 
 public class CliOptionContainer<T>(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<T, T>? sanitizerFactory = null,
-    string? helpName = null, params string[] unparsedDefaultElements)
-    : CliOptionContainer<T, T>(aliases, description, unparsedDefaultValue, sanitizerFactory, helpName, unparsedDefaultElements);
+    string? helpName = null, string? defaultDelimiter = null, params string[] unparsedDefaultElements)
+    : CliOptionContainer<T, T>(aliases, description, unparsedDefaultValue, sanitizerFactory, helpName, defaultDelimiter, unparsedDefaultElements);
 
 public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized, T>, ICliOptionContainer
 {
     public CliOptionContainer(string[] aliases, string description, string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null,
-        string? helpName = null, params string[] unparsedDefaultElements)
-        : base(aliases, unparsedDefaultValue, sanitizerFactory, unparsedDefaultElements)
+        string? helpName = null, string? defaultDelimiter = null, params string[] unparsedDefaultElements)
+        : base(aliases, unparsedDefaultValue, sanitizerFactory, defaultDelimiter, unparsedDefaultElements)
     {
         if (typeof(TUnsanitized) == typeof(bool))
             Option = new Option<bool>(aliases[0], aliases) { DefaultValueFactory = _ => bool.Parse(unparsedDefaultValue) };

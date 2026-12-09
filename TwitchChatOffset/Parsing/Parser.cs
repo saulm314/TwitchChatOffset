@@ -63,14 +63,17 @@ public static class Parser
             goto Error;
         }
     Error:
-        PrintError($"Cannot parse \"{input}\" into element of type {typeData.Type.FullName}", IndentNext);
+        PrintError($"Cannot parse \"{input}\" into element of type {typeData.Type}", IndentNext);
         return null;
     }
 
     private static IBox? ParseArray(string input, IParsable parsable, string delimiter)
     {
         if (input == string.Empty)
+        {
             input = parsable.UnparsedDefaultValue;
+            delimiter = parsable.DefaultDelimiter;
+        }
         Wrap<string>? sanitizedInput = parsable.SanitizerContainer.PreSanitizer.Sanitize(input);
         if (sanitizedInput == null)
             goto Error;
@@ -91,14 +94,17 @@ public static class Parser
             return output;
         goto Error;
     Error:
-        PrintError($"Cannot parse \"{input}\" into array of type {parsable.UnsanitizedTypeData.Type.FullName}", IndentNext);
+        PrintError($"Cannot parse \"{input}\" into array of type {parsable.UnsanitizedTypeData.Type}", IndentNext);
         return null;
     }
 
     private static IBox? ParseTupleArray(string input, IParsable parsable, string delimiter)
     {
         if (input == string.Empty)
+        {
             input = parsable.UnparsedDefaultValue;
+            delimiter = parsable.DefaultDelimiter;
+        }
         Wrap<string>? sanitizedInput = parsable.SanitizerContainer.PreSanitizer.Sanitize(input);
         if (sanitizedInput == null)
             goto Error;
@@ -111,7 +117,7 @@ public static class Parser
             typeof(ValueTuple)
             .GetMethods()
             .Where(method => method.Name == "Create")
-            .First(method => method.ReturnType.GetTypeInfo().GenericTypeParameters.Length == tupleLength);
+            .First(method => method.ReturnType.GenericTypeArguments.Length == tupleLength);
         MethodInfo valueTupleCreateMethod = valueTupleCreateMethodDefinition.MakeGenericMethod(elementTypes);
         Type tupleType = valueTupleCreateMethod.ReturnType;
         Array array = Array.CreateInstance(tupleType, (unparsedArray.Length - 1) / tupleLength + 1);
@@ -120,13 +126,13 @@ public static class Parser
             object?[] tupleElements = new object?[tupleLength];
             for (int j = 0; j < tupleLength; j++)
             {
+                string unparsedElement;
                 int unparsedIndex = tupleLength * i + j;
                 if (unparsedIndex >= unparsedArray.Length)
-                {
-                    tupleElements[j] = parsable.UnparsedDefaultElements[j];
-                    continue;
-                }
-                IBox? element = ParseElement(unparsedArray[unparsedIndex], parsable.UnsanitizedElementTypeDatas[j], parsable.UnparsedDefaultElements[j],
+                    unparsedElement = parsable.UnparsedDefaultElements[j];
+                else
+                    unparsedElement = unparsedArray[unparsedIndex];
+                IBox? element = ParseElement(unparsedElement, parsable.UnsanitizedElementTypeDatas[j], parsable.UnparsedDefaultElements[j],
                     parsable.SanitizerContainer.PreElementSanitizers[j], parsable.SanitizerContainer.PostElementSanitizers[j]);
                 if (element == null)
                     goto Error;
@@ -140,7 +146,7 @@ public static class Parser
             return output;
         goto Error;
     Error:
-        PrintError($"Cannot parse \"{input}\" into tuple-array of type {parsable.UnsanitizedTypeData.Type.FullName}", IndentNext);
+        PrintError($"Cannot parse \"{input}\" into tuple-array of type {parsable.UnsanitizedTypeData.Type}", IndentNext);
         return null;
     }
 }

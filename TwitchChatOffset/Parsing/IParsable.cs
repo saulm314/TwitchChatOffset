@@ -12,6 +12,7 @@ public interface IParsable
     Type Type { get; }
     string UnparsedDefaultValue { get; }
     string[] UnparsedDefaultElements { get; }
+    string DefaultDelimiter { get; } // to be used if parsing default value
     object? DefaultValue { get; }
     object?[] DefaultElements { get; }
     ISanitizerContainer SanitizerContainer { get; }

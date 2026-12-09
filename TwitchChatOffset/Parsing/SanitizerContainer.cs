@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Linq;
 using System.Reflection;
 
 namespace TwitchChatOffset.Parsing;
@@ -25,9 +26,9 @@ public readonly record struct SanitizerContainer<TUnsanitized, T> : ISanitizerCo
                 continue;
             }
             Type sanitizerType = typeof(Sanitizer<,>).MakeGenericType(unsanitizedElementTypeDatas[i].Type, unsanitizedElementTypeDatas[i].Type);
-            ConstructorInfo[] sanitizerConstructors = sanitizerType.GetConstructors();
+            ConstructorInfo[] sanitizerConstructors = [..sanitizerType.GetConstructors().Where(constructor => constructor.GetParameters().Length == 1)];
             if (sanitizerConstructors.Length > 1)
-                throw new InternalException("Internal error: one Sanitizer<,> constructor expected but found multiple");
+                throw new InternalException("Internal error: one Sanitizer<,> constructor with one parameter expected but found multiple");
             ISanitizer sanitizer = (ISanitizer)sanitizerConstructors[0].Invoke([null]);
             PostElementSanitizers[i] = sanitizer;
         }
