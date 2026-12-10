@@ -55,8 +55,12 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
                 if (!@field.FieldType.IsClass || !@field.FieldType.IsAssignableTo(optionGroupType))
                     continue;
                 FieldData[] innerFieldDatas = GetPropertyValue<FieldData[]>(optionGroupType, nameof(FieldDatas));
-                fieldDatas.AddRange(innerFieldDatas.Select(fieldData => new FieldData(fieldData.Path.Insert(0, @field), fieldData.OptionContainer)));
-                SetSpecialFieldDatas(optionGroupType);
+                foreach (FieldData innerFieldData in innerFieldDatas)
+                {
+                    FieldData fieldData = new(innerFieldData.Path.Insert(0, @field), innerFieldData.OptionContainer);
+                    fieldDatas.Add(fieldData);
+                    SetSpecialFieldData(fieldData);
+                }
             }
             HashSet<string> aliases = [];
             foreach (FieldData fieldData in fieldDatas)
@@ -69,6 +73,7 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
 
     public static FieldData? CliDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
     public static FieldData? CsvArrayDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
+    public static FieldData? SubSplitFieldData { get { _ = FieldDatas; return field; } private set; }
 
     public static TOptionGroup CreateDefault()
     {
@@ -152,13 +157,8 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         {
         case "cli-delimiter":       CliDelimiterFieldData = fieldData;      break;
         case "csv-array-delimiter": CsvArrayDelimiterFieldData = fieldData; break;
+        case "sub-split":           SubSplitFieldData = fieldData;          break;
         }
-    }
-
-    private static void SetSpecialFieldDatas(Type optionGroupType)
-    {
-        CliDelimiterFieldData = GetPropertyValue<FieldData?>(optionGroupType, nameof(CliDelimiterFieldData));
-        CsvArrayDelimiterFieldData = GetPropertyValue<FieldData?>(optionGroupType, nameof(CsvArrayDelimiterFieldData));
     }
 
     private static T GetPropertyValue<T>(Type optionGroupType, string propertyName)

@@ -6,9 +6,9 @@ namespace TwitchChatOffset.Parsing;
 
 public readonly record struct SanitizerContainer<TUnsanitized, T> : ISanitizerContainer
 {
-    public SanitizerContainer(SanitizerFactory<TUnsanitized, T> factory, TypeData[] unsanitizedElementTypeDatas)
+    public SanitizerContainer(SanitizerFactory<TUnsanitized, T> factory, Type[] unsanitizedElementTypes)
     {
-        int elementCount = unsanitizedElementTypeDatas.Length;
+        int elementCount = unsanitizedElementTypes.Length;
         if (factory.PreElementSanitizers?.Length > elementCount || factory.PostElementSanitizers?.Length > elementCount)
             throw new InternalException("Internal error: element lengths do not match");
         PreSanitizer = factory.PreSanitizer ?? new();
@@ -25,7 +25,7 @@ public readonly record struct SanitizerContainer<TUnsanitized, T> : ISanitizerCo
                 PostElementSanitizers[i] = factory.PostElementSanitizers[i];
                 continue;
             }
-            Type sanitizerType = typeof(Sanitizer<,>).MakeGenericType(unsanitizedElementTypeDatas[i].Type, unsanitizedElementTypeDatas[i].Type);
+            Type sanitizerType = typeof(Sanitizer<,>).MakeGenericType(unsanitizedElementTypes[i], unsanitizedElementTypes[i]);
             ConstructorInfo[] sanitizerConstructors = [..sanitizerType.GetConstructors().Where(constructor => constructor.GetParameters().Length == 1)];
             if (sanitizerConstructors.Length > 1)
                 throw new InternalException("Internal error: one Sanitizer<,> constructor with one parameter expected but found multiple");

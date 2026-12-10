@@ -23,11 +23,30 @@ public class CliOptionContainer<TUnsanitized, T> : OptionContainer<TUnsanitized,
         Option.Description = description;
         if (helpName == null)
         {
-            bool enumHelpName =
-                typeof(TUnsanitized).IsAssignableTo(typeof(Enum)) ||
-                (UnsanitizedElementTypeDatas.Length > 0 && UnsanitizedElementTypeDatas[0].Type.IsAssignableTo(typeof(Enum)));
-            if (enumHelpName)
-                Option.HelpName = GetEnumHelpName(typeof(TUnsanitized));
+            string arrayAppendix = typeof(TUnsanitized).IsArray ? ".." : string.Empty;
+
+            Type? enumHelpNameType = null;
+            if (typeof(TUnsanitized).IsAssignableTo(typeof(Enum)))
+                enumHelpNameType = typeof(TUnsanitized);
+            else if (UnsanitizedElementUnsanitizedTypeDatas.Length > 0 && UnsanitizedElementUnsanitizedTypeDatas[0].Type.IsAssignableTo(typeof(Enum)))
+                enumHelpNameType = UnsanitizedElementUnsanitizedTypeDatas[0].Type;
+            if (enumHelpNameType != null)
+            {
+                Option.HelpName = GetEnumHelpName(enumHelpNameType) + arrayAppendix;
+                goto HelpDone;
+            }
+
+            bool boolArrayHelpName =
+                typeof(TUnsanitized) == typeof(bool[]) ||
+                (UnsanitizedElementUnsanitizedTypeDatas.Length > 0 && UnsanitizedElementUnsanitizedTypeDatas[0].Type == typeof(bool));
+            if (boolArrayHelpName)
+            {
+                Option.HelpName = "false|true" + arrayAppendix;
+                goto HelpDone;
+            }
+
+            Option.HelpName = Slug + arrayAppendix;
+        HelpDone:;
         }
         else
             Option.HelpName = helpName;

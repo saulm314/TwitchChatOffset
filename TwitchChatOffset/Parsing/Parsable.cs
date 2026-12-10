@@ -11,39 +11,46 @@ public class Parsable<T>(string unparsedDefaultValue, SanitizerFactory<T, T>? sa
 
 public class Parsable<TUnsanitized, T> : IParsable
 {
-    public Parsable(string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null, string? defaultDelimiter = null,
+    public Parsable(string unparsedDefaultValue, SanitizerFactory<TUnsanitized, T>? sanitizerFactory = null, string? defaultDelimiter = null, 
         params string[] unparsedDefaultElements)
     {
         UnsanitizedTypeData = new(typeof(TUnsanitized), TypeDescriptor.GetConverter(typeof(TUnsanitized)));
         Type? unsanitizedElementType = typeof(TUnsanitized).GetElementType();
         if (unsanitizedElementType == null)
-            UnsanitizedElementTypeDatas = [];
+            UnsanitizedElementTypes = [];
         else if (!unsanitizedElementType.IsAssignableTo(typeof(ITuple)))
-            UnsanitizedElementTypeDatas = [new(unsanitizedElementType, TypeDescriptor.GetConverter(unsanitizedElementType))];
+            UnsanitizedElementTypes = [unsanitizedElementType];
         else
-            UnsanitizedElementTypeDatas = [..unsanitizedElementType.GenericTypeArguments.Select(type => new TypeData(type, TypeDescriptor.GetConverter(type)))];
-        if (UnsanitizedElementTypeDatas.Length != unparsedDefaultElements.Length)
+            UnsanitizedElementTypes = [..unsanitizedElementType.GenericTypeArguments];
+        if (UnsanitizedElementTypes.Length == 1 && unparsedDefaultElements.Length == 0)
+            unparsedDefaultElements = [unparsedDefaultValue];
+
+        if (UnsanitizedElementTypes.Length != unparsedDefaultElements.Length)
             throw new InternalException("Internal error: element lengths do not match");
         Type = typeof(T);
         UnparsedDefaultValue = unparsedDefaultValue;
         UnparsedDefaultElements = unparsedDefaultElements;
         DefaultDelimiter = defaultDelimiter ?? ",";
-        SanitizerContainer = new(sanitizerFactory ?? new(), UnsanitizedElementTypeDatas);
-        DefaultValue = (T)(Parser.Parse(unparsedDefaultValue, this, DefaultDelimiter) ?? throw new InternalException()).Value!;
-        DefaultElements = new object?[unparsedDefaultElements.Length];
-        for (int i = 0; i < DefaultElements.Length; i++)
-            DefaultElements[i] = (Parser.ParseElement(unparsedDefaultElements[i], UnsanitizedElementTypeDatas[i], unparsedDefaultElements[i],
-                SanitizerContainer.PreElementSanitizers[i], SanitizerContainer.PostElementSanitizers[i]) ?? throw new InternalException()).Value;
+        SanitizerContainer = new(sanitizerFactory ?? new(), UnsanitizedElementTypes);
+        UnsanitizedElementUnsanitizedTypeDatas = new TypeData[UnsanitizedElementTypes.Length];
+        for (int i = 0; i < UnsanitizedElementTypes.Length; i++)
+        {
+            ISanitizer sanitizer = SanitizerContainer.PostElementSanitizers[i];
+            Type sanitizerType = sanitizer.GetType();
+            Type unsanitizedElementUnsanitizedType = sanitizerType.GenericTypeArguments[0];
+            UnsanitizedElementUnsanitizedTypeDatas[i] = new(unsanitizedElementUnsanitizedType, TypeDescriptor.GetConverter(unsanitizedElementUnsanitizedType));
+        }
+        DefaultValue = (T)(Parser.Parse(UnparsedDefaultValue, this, DefaultDelimiter) ?? throw new InternalException()).Value!;
     }
 
     public TypeData UnsanitizedTypeData { get; }
-    public TypeData[] UnsanitizedElementTypeDatas { get; }
+    public TypeData[] UnsanitizedElementUnsanitizedTypeDatas { get; }
+    public Type[] UnsanitizedElementTypes { get; }
     public Type Type { get; }
     public string UnparsedDefaultValue { get; }
     public string[] UnparsedDefaultElements { get; }
     public string DefaultDelimiter { get; }
     public T DefaultValue { get; }
-    public object?[] DefaultElements { get; }
     public SanitizerContainer<TUnsanitized, T> SanitizerContainer { get; }
 
     object? IParsable.DefaultValue => DefaultValue;

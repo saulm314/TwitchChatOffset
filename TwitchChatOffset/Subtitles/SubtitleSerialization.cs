@@ -11,6 +11,7 @@ using System.Text;
 using Newtonsoft.Json.Linq;
 using YTSubConverter.Shared;
 using YTSubConverter.Shared.Formats;
+using YTSubConverter.Shared.Formats.Ass;
 
 namespace TwitchChatOffset.Subtitles;
 
@@ -18,59 +19,79 @@ public static class SubtitleSerialization
 {
     public static string Serialize(JToken json, SubtitleOptions options, Format format)
     {
-        if (options.MaxMessages < 1)
-        {
-            PrintWarning("Warning: sub-max-messages is less than 1 which is not supported; treating it as 1 instead", IndentNext);
-            options.MaxMessages = 1;
-        }
-        if (format == Format.Ytt && options.WindowOpacity == 255)
-        {
-            PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
-                IndentNext);
-            options.WindowOpacity = 254;
-        }
-        if (options.SectionOptions.BackgroundOpacity == 255)
-        {
-            PrintWarning("Warning: sub-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
-                IndentNext);
-            options.SectionOptions.BackgroundOpacity = 254;
-        }
-        if (format != Format.Ytt)
-        {
-            options.SectionOptions.BackgroundOpacity = 0;
-            options.SectionOptions.Shadow = options.OutlineDisable ? null : ShadowType.Glow;
-        }
-        SubtitleDocument sub = format.NewDocument();
         JArray comments = json.D("comments").As<JArray>();
-        Dictionary<string, Color> userColors = [];
-        Queue<ChatMessage> visibleMessages = new((int)options.MaxMessages);
-        foreach (JToken comment in comments)
+        SubtitleDocument sub = format.NewDocument();
+        Queue<ChatMessage> prevVisibleMessages = new(0);
+        int commentIndex = 0;
+        for (int i = 0; i < options.Split.Length; i++)
         {
-            ChatMessage chatMessage = GetChatMessage(comment, userColors, options, format);
-
-            if (visibleMessages.Count > 0)
+            if (format == Format.Ytt && options.WindowOpacity[i] == 255)
             {
-                Line line = GetLine(visibleMessages, chatMessage, options, format);
-                sub.Lines.Add(line);
+                PrintWarning("Warning: sub-window-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
+                    IndentNext);
+                options.WindowOpacity[i] = 254;
             }
-
-            if (visibleMessages.Count >= options.MaxMessages)
-                _ = visibleMessages.Dequeue();
-            visibleMessages.Enqueue(chatMessage);
+            if (options.SectionOptions.BackgroundOpacity[i] == 255)
+            {
+                PrintWarning("Warning: sub-background-opacity is 255 which for some reason may get overridden in the YouTube player, treating it as 254 instead",
+                    IndentNext);
+                options.SectionOptions.BackgroundOpacity[i] = 254;
+            }
+            if (format != Format.Ytt)
+            {
+                options.SectionOptions.BackgroundOpacity[i] = 0;
+                options.SectionOptions.Shadow[i] = options.OutlineDisable[i] ? null : ShadowType.Glow;
+            }
+            sub.SerializeSplit(comments, options, i, format, ref prevVisibleMessages, ref commentIndex);
         }
-        if (comments.Count > 0)
-        {
-            Line lastLine = GetLine(visibleMessages, null, options, format);
-            sub.Lines.Add(lastLine);
-        }
-        format.ApplyAssStyles(sub, options.FontSize, options.BackgroundEnable, options.WindowOpacity);
-
         StringWriter stringWriter = new() { NewLine = "\n" };
         sub.Save(stringWriter);
         return stringWriter.ToString();
     }
 
-    private static ChatMessage GetChatMessage(JToken comment, Dictionary<string, Color> userColors, SubtitleOptions options, Format format)
+    private static void SerializeSplit(this SubtitleDocument sub, JArray comments, SubtitleOptions options, int index, Format format,
+        ref Queue<ChatMessage> prevVisibleMessages, ref int commentIndex)
+    {
+        AssStyle? assStyle = format.NewAssStyle(sub, options, index);
+        Dictionary<string, Color> userColors = [];
+        Queue<ChatMessage> visibleMessages = new(options.MaxMessages[index]);
+        long split = options.Split[index].Offset;
+        ChatMessage chatMessage = GetChatMessage(comments[commentIndex], userColors, options, index, format);
+        if (index > 0 && options.Split[index - 1].Continuity == Continuity.Continuous)
+        {
+            while (prevVisibleMessages.Count > options.MaxMessages[index])
+                _ = prevVisibleMessages.Dequeue();
+            while (prevVisibleMessages.Count > 0)
+            {
+                ChatMessage oldChatMessage = prevVisibleMessages.Dequeue();
+                ChatMessage newChatMessage = GetChatMessage(oldChatMessage.Comment, userColors, options, index, format) with
+                    { Time = TimeSpan.FromSeconds(options.Split[index - 1].Offset) };
+                visibleMessages.Enqueue(newChatMessage);
+            }
+            AddLine(sub, visibleMessages, chatMessage, split, options, index, format, assStyle);
+        }
+        for (; commentIndex < comments.Count; commentIndex++)
+        {
+            if (split >= 0 && comments[commentIndex].D("content_offset_seconds").As<long>() >= split)
+                break;
+
+            ChatMessage? nextChatMessage = null;
+            if (commentIndex + 1 < comments.Count)
+                nextChatMessage = GetChatMessage(comments[commentIndex + 1], userColors, options, index, format);
+
+            if (visibleMessages.Count >= options.MaxMessages[index])
+                _ = visibleMessages.Dequeue();
+            visibleMessages.Enqueue(chatMessage);
+
+            AddLine(sub, visibleMessages, nextChatMessage, split, options, index, format, assStyle);
+
+            if (nextChatMessage != null)
+                chatMessage = nextChatMessage.Value;
+        }
+        prevVisibleMessages = visibleMessages;
+    }
+
+    private static ChatMessage GetChatMessage(JToken comment, Dictionary<string, Color> userColors, SubtitleOptions options, int index, Format format)
     {
         long offset = comment.D("content_offset_seconds").As<long>();
         TimeSpan timeSpan = TimeSpan.FromSeconds(offset);
@@ -78,24 +99,24 @@ public static class SubtitleSerialization
         JToken message = comment.D("message");
         string displayName = comment.D("commenter").D("display_name").As<string>();
         string messageStr = message.D("body").As<string>();
-        GetWrappedMessage(displayName, messageStr, (int)options.MaxCharsPerLine, out string wrappedDisplayName, out string wrappedMessage);
+        GetWrappedMessage(displayName, messageStr, options.MaxCharsPerLine[index], out string wrappedDisplayName, out string wrappedMessage);
 
-        Color userColor = GetUserColor(userColors, displayName, message, options);
+        Color userColor = GetUserColor(userColors, displayName, message, options, index);
 
-        Section displayNameSection = format.NewSection(wrappedDisplayName, options.SectionOptions, userColor);
-        Section messageSection = format.NewSection(wrappedMessage, options.SectionOptions, options.TextColor);
+        Section displayNameSection = format.NewSection(wrappedDisplayName, options.SectionOptions, index, userColor);
+        Section messageSection = format.NewSection(wrappedMessage, options.SectionOptions, index, options.TextColor[index]);
 
-        return new(displayNameSection, messageSection, timeSpan);
+        return new(displayNameSection, messageSection, timeSpan, comment);
     }
 
-    private static Color GetUserColor(Dictionary<string, Color> userColors, string user, JToken message, SubtitleOptions options)
+    private static Color GetUserColor(Dictionary<string, Color> userColors, string user, JToken message, SubtitleOptions options, int index)
     {
         if (userColors.TryGetValue(user, out Color color))
             return color;
         string? userColorStr = message.D("user_color").AsN<string>()?.Value;
         if (userColorStr == null)
         {
-            color = GetRandomDeterministicColor(user, (int)options.ColorSeed);
+            color = GetRandomDeterministicColor(user, options.ColorSeed[index]);
             userColors.Add(user, color);
             return color;
         }
@@ -152,20 +173,30 @@ public static class SubtitleSerialization
     }
 
     [SuppressMessage("Style", "IDE0028:Simplify collection initialization", Justification = "See GlobalSuppressions.cs")]
-    private static Line GetLine(Queue<ChatMessage> chatMessages, ChatMessage? nextChatMessage, SubtitleOptions options, Format format)
+    private static void AddLine(SubtitleDocument sub, Queue<ChatMessage> chatMessages, ChatMessage? nextChatMessage, long split, SubtitleOptions options,
+        int index, Format format, AssStyle? assStyle)
     {
+        if (options.Disable[index])
+            return;
+        if (chatMessages.Count == 0)
+            return;
         List<Section> sections = new(chatMessages.Count * 3);
         ChatMessage lastChatMessage = default;
         foreach (ChatMessage chatMessage in chatMessages)
         {
             sections.Add(chatMessage.Name);
             sections.Add(chatMessage.Message);
-            sections.Add(format.NewSection("\n", options.SectionOptions));
+            sections.Add(format.NewSection("\n", options.SectionOptions, index));
             lastChatMessage = chatMessage;
         }
+        TimeSpan endTime;
+        TimeSpan nextMessageTime = nextChatMessage?.Time ?? format.GetMaxTimeSpan(lastChatMessage);
+        TimeSpan splitTime = split >= 0 ? TimeSpan.FromSeconds(split) : nextMessageTime;
+        endTime = nextMessageTime < splitTime ? nextMessageTime : splitTime;
         DateTime start = SubtitleDocument.TimeBase + lastChatMessage.Time;
-        DateTime end = SubtitleDocument.TimeBase + (nextChatMessage?.Time ?? format.GetMaxTimeSpan(lastChatMessage));
+        DateTime end = SubtitleDocument.TimeBase + endTime;
         // if any line has the same start and end value, YTSubConverter appears to automatically get rid of that line when saving the YTT file
-        return format.NewLine(start, end, sections, options.Position, (byte)options.WindowOpacity);
+        Line line = format.NewLine(start, end, sections, options.Position[index], options.WindowOpacity[index], assStyle);
+        sub.Lines.Add(line);
     }
 }

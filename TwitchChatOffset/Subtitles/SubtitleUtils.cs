@@ -9,14 +9,15 @@ namespace TwitchChatOffset.Subtitles;
 
 public static class SubtitleUtils
 {
-    public static void ApplyOptions(this Section section, SubtitleSectionOptions options)
+    public static void ApplyOptions(this Section section, SubtitleSectionOptions options, int index, Format format)
     {
         var (scale, shadow, backgroundOpacity, shadowColor, backgroundColor) = options;
-        section.Scale = scale;
-        section.Offset = OffsetType.Superscript;
-        section.BackColor = Color.FromArgb(backgroundOpacity, backgroundColor);
-        if (shadow != null)
-            section.ShadowColors[(ShadowType)shadow] = shadowColor;
+        section.Scale = scale[index];
+        if (format == Format.Ytt)
+            section.Offset = OffsetType.Superscript;
+        section.BackColor = Color.FromArgb(backgroundOpacity[index], backgroundColor[index]);
+        if (shadow[index] != null)
+            section.ShadowColors[shadow[index]!.Value] = shadowColor[index];
     }
 
     public static ShadowType? Convert(this Shadow shadow)

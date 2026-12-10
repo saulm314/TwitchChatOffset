@@ -18,7 +18,8 @@ public static class Factories
             _ => throw new InternalException($"Internal error: non-subtitle format {format} not allowed")
         };
 
-    public static Line NewLine(this Format format, DateTime start, DateTime end, IEnumerable<Section> sections, AnchorPoint anchorPoint, byte windowOpacity)
+    public static Line NewLine(this Format format, DateTime start, DateTime end, IEnumerable<Section> sections, AnchorPoint anchorPoint, byte windowOpacity,
+        AssStyle? assStyle)
     {
         switch (format)
         {
@@ -32,9 +33,7 @@ public static class Factories
         case Format.Ass:
             AssLine assLine = new(start, end)
             {
-                AndroidDarkTextHackAllowed = false,
-                AnchorPoint = anchorPoint,
-                Alpha = windowOpacity
+                Style = assStyle
             };
             assLine.Sections.AddRange(sections);
             return assLine;
@@ -43,19 +42,28 @@ public static class Factories
         }
     }
 
-    public static AssLine NewAssLine(DateTime start, DateTime end, IEnumerable<Section> sections, AnchorPoint anchorPoint, byte windowOpacity)
+    public static AssStyle? NewAssStyle(this Format format, SubtitleDocument sub, SubtitleOptions options, int index)
     {
-        AssLine assLine = new(start, end)
+        if (format != Format.Ass)
+            return null;
+        AssStyle assStyle = new()
         {
-            AndroidDarkTextHackAllowed = false,
-            AnchorPoint = anchorPoint,
-            Alpha = windowOpacity
+            Name = $"TCO{index}",
+            LineHeight = options.FontSize[index],
+            OutlineColor = options.SectionOptions.ShadowColor[index],
+            WindowOpacity = options.WindowOpacity[index],
+            BackgroundEnable = options.BackgroundEnable[index],
+            OutlineThickness = options.OutlineDisable[index] ? 0 : 2,
+            AnchorPoint = options.Position[index]
         };
-        assLine.Sections.AddRange(sections);
-        return assLine;
+        AssDocument ass = (AssDocument)sub;
+        ass.StyleMap.Add(assStyle.Name, assStyle);
+        if (index == 0)
+            ass.DefaultStyle = assStyle;
+        return assStyle;
     }
 
-    public static Section NewSection(this Format format, string text, SubtitleSectionOptions options, Color? color = null)
+    public static Section NewSection(this Format format, string text, SubtitleSectionOptions options, int index, Color? color = null)
     {
         Section section = format switch
         {
@@ -65,7 +73,7 @@ public static class Factories
         };
         if (color != null)
             section.ForeColor = (Color)color;
-        section.ApplyOptions(options);
+        section.ApplyOptions(options, index, format);
         return section;
     }
 }

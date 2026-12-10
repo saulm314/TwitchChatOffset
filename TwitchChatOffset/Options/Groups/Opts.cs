@@ -29,79 +29,75 @@ public static class Opts
         "Format for the output file",
         "json");
 
-    public static CliOptionContainer<AnchorPoint> SubPosition => new(["--sub-position"],
+    public static CliOptionContainer<AnchorPoint[]> SubPosition => new(["--sub-position"],
         "[YTT|ASS] Position on the screen for subtitles",
         "top-left");
 
-    public static CliOptionContainer<int> SubMaxMessages => new(["--sub-max-messages"],
+    public static CliOptionContainer<int[]> SubMaxMessages => new(["--sub-max-messages"],
         "[YTT|ASS] Maximum number of messages to display at once for subtitles (must be at least 1)",
         "4",
-        new(PostSanitizer: new(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))));
+        new(PostElementSanitizers: [new Sanitizer<int, int>(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))]));
 
-    public static CliOptionContainer<int> SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"],
+    public static CliOptionContainer<int[]> SubMaxCharsPerLine => new(["--sub-max-chars-per-line", "--sub-max-chars"],
         "[YTT|ASS] Maximum number of characters to display in a single subtitle line before it wraps to a New line",
         "40",
-        new(PostSanitizer: new(num => Validate(num, num => num >= 6, $"{num} must be at least 6"))));
+        new(PostElementSanitizers: [new Sanitizer<int, int>(num => Validate(num, num => num >= 6, $"{num} must be at least 6"))]));
 
-    public static CliOptionContainer<float> SubScale => new(["--sub-scale"],
+    public static CliOptionContainer<float[]> SubScale => new(["--sub-scale"],
         "[YTT] YTT subtitle size (e.g. 0, 0.5, 1.5, etc.) (must be at least 0) (YTT only)",
         "0",
-        new(PostSanitizer: new(num => Validate(num, num => num >= 0f, $"{num} must be at least 0"))));
+        new(PostElementSanitizers: [new Sanitizer<float, float>(num => Validate(num, num => num >= 0f, $"{num} must be at least 0"))]));
 
-    public static CliOptionContainer<int> SubFontSize => new(["--sub-font-size"],
-        "[ASS] ASS subtitle font size (e.g. 18, 15, 25, etc.) (must be a positive integer) (ASS only)",
+    public static CliOptionContainer<float[]> SubFontSize => new(["--sub-font-size"],
+        "[ASS] ASS subtitle font size (e.g. 18, 15, 25.3, etc.) (ASS only)",
         "18",
-        new(PostSanitizer: new(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))));
+        new(PostElementSanitizers: [new Sanitizer<int, int>(num => Validate(num, num => num >= 1, $"{num} must be at least 1"))]));
 
-    public static CliOptionContainer<Shadow, ShadowType?> SubShadow => new(["--sub-shadow"],
+    public static CliOptionContainer<ShadowType?[]> SubShadow => new(["--sub-shadow"],
         "[YTT] YTT Shadow type (or none) for subtitles (YTT only)",
         "glow",
-        new(PostSanitizer: new(shadow => new(shadow.Convert()))));
+        new(PostElementSanitizers: [new Sanitizer<Shadow, ShadowType?>(shadow => new(shadow.Convert()))]));
 
-    public static CliOptionContainer<bool> SubOutlineDisable => new(["--sub-outline-disable"],
+    public static CliOptionContainer<bool[]> SubOutlineDisable => new(["--sub-outline-disable"],
         "[ASS] Disable outline for ASS subtitles (ASS only)",
         "false");
 
-    public static CliOptionContainer<byte> SubWindowOpacity => new(["--sub-window-opacity"],
+    public static CliOptionContainer<byte[]> SubWindowOpacity => new(["--sub-window-opacity"],
         "[YTT|ASS] Window opacity for subtitles (the text box containing the subtitles), ranging from 0 (fully transparent) to 255 (fully opaque)",
         "0");
 
-    public static CliOptionContainer<byte> SubBackgroundOpacity => new(["--sub-background-opacity", "--sub-bg-opacity"],
+    public static CliOptionContainer<byte[]> SubBackgroundOpacity => new(["--sub-background-opacity", "--sub-bg-opacity"],
         "[YTT] Background opacity for YTT subtitles (the text only, not the entire text box), ranging from 0 (fully transparent) to 254 (fully opaque) (YTT only)",
         "0");
 
-    public static CliOptionContainer<bool> SubBackgroundEnable => new(["--sub-background-enable", "--sub-bg-enable"],
+    public static CliOptionContainer<bool[]> SubBackgroundEnable => new(["--sub-background-enable", "--sub-bg-enable"],
         "[ASS] Enable black opaque background for ASS subtitles (the text only, not the entire text box, overrides sub-window-opacity to 0) (ASS only)",
         "false");
 
-    public static CliOptionContainer<Color> SubTextColor => new(["--sub-text-color"],
+    public static CliOptionContainer<Color[]> SubTextColor => new(["--sub-text-color"],
         "[YTT|ASS] Text color for subtitles, (e.g. \"white\", \"#B0B0B0\", etc.)",
         "white");
 
-    public static CliOptionContainer<Color> SubShadowColor => new(["--sub-shadow-color"],
+    public static CliOptionContainer<Color[]> SubShadowColor => new(["--sub-shadow-color"],
         "[YTT|ASS] Shadow color for subtitles, (e.g. \"black\", \"#B0B0B0\", etc.)",
         "black");
 
-    public static CliOptionContainer<Color> SubBackgroundColor => new(["--sub-background-color", "--sub-bg-color"],
+    public static CliOptionContainer<Color[]> SubBackgroundColor => new(["--sub-background-color", "--sub-bg-color"],
         "[YTT] Background color for YTT subtitles, (e.g. \"black\", \"#B0B0B0\", etc.) (YTT only)",
         "black");
 
-    public static CliOptionContainer<int> SubColorSeed => new(["--sub-color-seed"],
+    public static CliOptionContainer<int[]> SubColorSeed => new(["--sub-color-seed"],
         "[YTT|ASS] Seed for generating deterministic colors for users with no specified color (positive or negative integer)",
         "0");
 
     public static CliOptionContainer<bool[]> SubDisable => new(["--sub-disable"],
         "[YTT|ASS] Disable subtitles (useful if combined with --sub-split); specify array of true/false values",
-        "false",
-        null,
-        "true|false..",
-        null,
         "false");
 
-    public static CliOptionContainer<(long, TimeStampType, Continuity)[]> SubSplit => new(["--sub-split"],
+    public static CliOptionContainer<(long, TimeStampType, Continuity)[], Split[]> SubSplit => new(["--sub-split"],
         "[YTT|ASS] Array of timestamps at which to split subtitles (or negative number to never split), specified as a number then timestamp type ('a' for absolute (default), 'r' for relative) then start type ('c' for continuous (default), 'r' for reset), e.g. \"100,a,r,250,a,c,100,r,c\", e.g. \"100,,,200,,,300\"",
         "-1",
-        new(PreElementSanitizers: [new(), new(SanitizeTimeStampType), new(SanitizeContinuity)]),
+        new(PreElementSanitizers: [new(), new(SanitizeTimeStampType), new(SanitizeContinuity)], PostSanitizer: new(SanitizeSubSplit)),
         "sub-split,a|r,c|r..",
         null,
         "-1", "a", "c");
@@ -179,6 +175,39 @@ public static class Opts
             return null;
         }
         return new(value);
+    }
+
+    private static Wrap<Split[]>? SanitizeSubSplit((long, TimeStampType, Continuity)[] splits)
+    {
+        Split[] absoluteSplits = new Split[splits.Length];
+        for (int i = 0; i < splits.Length; i++)
+        {
+            if (i == 0 || splits[i].Item2 == TimeStampType.Absolute)
+            {
+                absoluteSplits[i] = new(splits[i].Item1, splits[i].Item3);
+                continue;
+            }
+            absoluteSplits[i] = new(absoluteSplits[i - 1].Offset + splits[i].Item1, splits[i].Item3);
+        }
+        return ValidateSubSplit(absoluteSplits);
+    }
+
+    private static Wrap<Split[]>? ValidateSubSplit(Split[] splits)
+    {
+        for (int i = 0; i < splits.Length; i++)
+        {
+            if (i > 0 && splits[i].Offset <= splits[i - 1].Offset)
+            {
+                PrintError("sub-split splits are not in increasing order", IndentNext);
+                return null;
+            }
+            if (i < splits.Length - 1 && splits[i].Offset < 0)
+            {
+                PrintError("sub-split non-final negative split detected", IndentNext);
+                return null;
+            }
+        }
+        return new(splits);
     }
 
     private static Wrap<string>? SanitizeFilePath(string path)
