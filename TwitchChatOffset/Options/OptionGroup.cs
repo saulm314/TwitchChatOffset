@@ -2,7 +2,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Collections.Immutable;
-using System.Linq;
 using System.Reflection;
 
 namespace TwitchChatOffset.Options;
@@ -73,7 +72,6 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
 
     public static FieldData? CliDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
     public static FieldData? CsvArrayDelimiterFieldData { get { _ = FieldDatas; return field; } private set; }
-    public static FieldData? SubSplitFieldData { get { _ = FieldDatas; return field; } private set; }
 
     public static TOptionGroup CreateDefault()
     {
@@ -157,7 +155,6 @@ public abstract record OptionGroup<TOptionGroup> : ICloneable where TOptionGroup
         {
         case "cli-delimiter":       CliDelimiterFieldData = fieldData;      break;
         case "csv-array-delimiter": CsvArrayDelimiterFieldData = fieldData; break;
-        case "sub-split":           SubSplitFieldData = fieldData;          break;
         }
     }
 

@@ -11,6 +11,7 @@ public interface IParsable
     TypeData[] UnsanitizedElementUnsanitizedTypeDatas { get; } // not arrays, if more than one then these denote tuple sub-types
     Type[] UnsanitizedElementTypes { get; } // element types after elements have been parsed and sanitized, but before the whole array has been sanitized
     Type Type { get; }
+    Type? ElementType { get; }
     string UnparsedDefaultValue { get; }
     string[] UnparsedDefaultElements { get; }
     string DefaultDelimiter { get; } // to be used if parsing default value

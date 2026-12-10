@@ -7,16 +7,16 @@ namespace TwitchChatOffset.Parsing;
 
 public static class Parser
 {
-    public static IBox? Parse(string input, IParsable parsable, string delimiter, int minArrayLength = 1)
+    public static IBox? Parse(string input, IParsable parsable, string delimiter)
     {
         if (parsable.UnsanitizedElementTypes.Length == 0)
             return ParseElement(input, parsable.UnsanitizedTypeData, parsable.UnparsedDefaultValue,
                 parsable.SanitizerContainer.PreSanitizer, parsable.SanitizerContainer.PostSanitizer);
         if (parsable.UnsanitizedElementTypes.Length == 1)
-            return ParseArray(input, parsable, delimiter, minArrayLength);
+            return ParseArray(input, parsable, delimiter);
         if (parsable.UnsanitizedElementTypes.Length > 8)
             throw new InternalException("Internal error: tuple of size greater than 8 cannot be parsed");
-        return ParseTupleArray(input, parsable, delimiter, minArrayLength);
+        return ParseTupleArray(input, parsable, delimiter);
     }
 
     internal static IBox? ParseElement(string input, TypeData typeData, string defaultValue, Sanitizer<string, string> preSanitizer, ISanitizer postSanitizer)
@@ -67,7 +67,7 @@ public static class Parser
         return null;
     }
 
-    private static IBox? ParseArray(string input, IParsable parsable, string delimiter, int minArrayLength)
+    private static IBox? ParseArray(string input, IParsable parsable, string delimiter)
     {
         if (input == string.Empty)
         {
@@ -80,7 +80,7 @@ public static class Parser
         input = sanitizedInput.Value.Value;
         IBox? output;
         string[] unparsedArray = input.Split(delimiter);
-        Array array = Array.CreateInstance(parsable.UnsanitizedElementTypes[0], int.Min(unparsedArray.Length, minArrayLength));
+        Array array = Array.CreateInstance(parsable.UnsanitizedElementTypes[0], unparsedArray.Length);
         for (int i = 0; i < unparsedArray.Length; i++)
         {
             IBox? element = ParseElement(unparsedArray[i], parsable.UnsanitizedElementUnsanitizedTypeDatas[0], parsable.UnparsedDefaultElements[0],
@@ -98,7 +98,7 @@ public static class Parser
         return null;
     }
 
-    private static IBox? ParseTupleArray(string input, IParsable parsable, string delimiter, int minArrayLength)
+    private static IBox? ParseTupleArray(string input, IParsable parsable, string delimiter)
     {
         if (input == string.Empty)
         {
@@ -119,7 +119,7 @@ public static class Parser
             .First(method => method.ReturnType.GenericTypeArguments.Length == tupleLength);
         MethodInfo valueTupleCreateMethod = valueTupleCreateMethodDefinition.MakeGenericMethod(parsable.UnsanitizedElementTypes);
         Type tupleType = valueTupleCreateMethod.ReturnType;
-        Array array = Array.CreateInstance(tupleType, int.Min((unparsedArray.Length - 1) / tupleLength + 1, minArrayLength));
+        Array array = Array.CreateInstance(tupleType, (unparsedArray.Length - 1) / tupleLength + 1);
         for (int i = 0; i < array.Length; i++)
         {
             object?[] tupleElements = new object?[tupleLength];

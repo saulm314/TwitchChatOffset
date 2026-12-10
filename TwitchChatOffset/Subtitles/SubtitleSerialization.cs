@@ -1,5 +1,6 @@
 ﻿using static System.Drawing.ColorTranslator;
 using TwitchChatOffset.Json;
+using TwitchChatOffset.Options;
 using TwitchChatOffset.Options.Groups;
 using System;
 using System.Collections.Generic;
@@ -19,6 +20,7 @@ public static class SubtitleSerialization
 {
     public static string Serialize(JToken json, SubtitleOptions options, Format format)
     {
+        Reallocate(options);
         JArray comments = json.D("comments").As<JArray>();
         SubtitleDocument sub = format.NewDocument();
         Queue<ChatMessage> prevVisibleMessages = new(0);
@@ -49,6 +51,39 @@ public static class SubtitleSerialization
         return stringWriter.ToString();
     }
 
+    static SubtitleSerialization()
+    {
+        SubtitleOptions @default = OptionGroup<SubtitleOptions>.CreateDefault();
+        FieldData[] fieldDatas = OptionGroup<SubtitleOptions>.FieldDatas;
+        _defaultElements = new object?[fieldDatas.Length];
+        for (int i = 0; i < fieldDatas.Length; i++)
+            _defaultElements[i] = @default.ReadField<Array>(fieldDatas[i]).GetValue(0);
+    }
+
+    private static readonly object?[] _defaultElements;
+    private static void Reallocate(SubtitleOptions options)
+    {
+        int count;
+        if (options.Split[^1].Offset < 0)
+            count = options.Split.Length;
+        else
+            count = options.Split.Length + 1;
+        FieldData[] fieldDatas = OptionGroup<SubtitleOptions>.FieldDatas;
+        for (int i = 0; i < fieldDatas.Length; i++)
+        {
+            FieldData fieldData = fieldDatas[i];
+            Array smallArray = options.ReadField<Array>(fieldData);
+            if (smallArray.Length >= count)
+                continue;
+            Array bigArray = Array.CreateInstance(fieldData.OptionContainer.ElementType!, count);
+            for (int j = 0; j < smallArray.Length; j++)
+                bigArray.SetValue(smallArray.GetValue(j), j);
+            for (int j = smallArray.Length; j < bigArray.Length; j++)
+                bigArray.SetValue(_defaultElements[i], j);
+            options.WriteField(fieldData, bigArray);
+        }
+    }
+
     private static void SerializeSplit(this SubtitleDocument sub, JArray comments, SubtitleOptions options, int index, Format format,
         ref Queue<ChatMessage> prevVisibleMessages, ref int commentIndex)
     {
@@ -56,7 +91,9 @@ public static class SubtitleSerialization
         Dictionary<string, Color> userColors = [];
         Queue<ChatMessage> visibleMessages = new(options.MaxMessages[index]);
         long split = options.Split[index].Offset;
-        ChatMessage chatMessage = GetChatMessage(comments[commentIndex], userColors, options, index, format);
+        ChatMessage? chatMessage = null;
+        if (commentIndex < comments.Count)
+            chatMessage = GetChatMessage(comments[commentIndex], userColors, options, index, format);
         if (index > 0 && options.Split[index - 1].Continuity == Continuity.Continuous)
         {
             while (prevVisibleMessages.Count > options.MaxMessages[index])
@@ -81,12 +118,11 @@ public static class SubtitleSerialization
 
             if (visibleMessages.Count >= options.MaxMessages[index])
                 _ = visibleMessages.Dequeue();
-            visibleMessages.Enqueue(chatMessage);
+            visibleMessages.Enqueue(chatMessage!.Value);
 
             AddLine(sub, visibleMessages, nextChatMessage, split, options, index, format, assStyle);
 
-            if (nextChatMessage != null)
-                chatMessage = nextChatMessage.Value;
+            chatMessage = nextChatMessage;
         }
         prevVisibleMessages = visibleMessages;
     }

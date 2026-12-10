@@ -24,10 +24,10 @@ public class Parsable<TUnsanitized, T> : IParsable
             UnsanitizedElementTypes = [..unsanitizedElementType.GenericTypeArguments];
         if (UnsanitizedElementTypes.Length == 1 && unparsedDefaultElements.Length == 0)
             unparsedDefaultElements = [unparsedDefaultValue];
-
         if (UnsanitizedElementTypes.Length != unparsedDefaultElements.Length)
             throw new InternalException("Internal error: element lengths do not match");
         Type = typeof(T);
+        ElementType = Type.GetElementType();
         UnparsedDefaultValue = unparsedDefaultValue;
         UnparsedDefaultElements = unparsedDefaultElements;
         DefaultDelimiter = defaultDelimiter ?? ",";
@@ -47,6 +47,7 @@ public class Parsable<TUnsanitized, T> : IParsable
     public TypeData[] UnsanitizedElementUnsanitizedTypeDatas { get; }
     public Type[] UnsanitizedElementTypes { get; }
     public Type Type { get; }
+    public Type? ElementType { get; }
     public string UnparsedDefaultValue { get; }
     public string[] UnparsedDefaultElements { get; }
     public string DefaultDelimiter { get; }
